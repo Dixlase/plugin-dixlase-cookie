@@ -208,6 +208,27 @@
 /* Always two columns: the card is now the same narrow width on every screen,
    so the previous 4-column desktop grid would be far too cramped. */
 
+/* Destination ledger for enabled embed services: a small, muted list that
+   discloses who receives the visitor's information when each embed loads. */
+.dxlc-ledger {
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--dxlc-muted);
+}
+.dxlc-ledger-intro { margin: 0 0 0.5rem; }
+.dxlc-ledger-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.dxlc-ledger-item { display: flex; flex-direction: column; gap: 0.125rem; }
+.dxlc-ledger-name { font-weight: 600; color: var(--dxlc-fg); }
+.dxlc-ledger-meta { color: var(--dxlc-subtle); }
+.dxlc-ledger-link { align-self: flex-start; }
+
 .dxlc-toggle {
     display: inline-flex;
     align-items: center;

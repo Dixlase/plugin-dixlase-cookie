@@ -43,6 +43,7 @@ use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Http\Requests\Admin\UpdateCookieSettingsRequest;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
 use Plugins\DixlaseCookie\App\Services\CookieConsentStateProvider;
+use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 
 /**
  * Admin settings for the cookie-consent banner.
@@ -70,7 +71,7 @@ class CookieAdminController extends Controller
     /**
      * Show the settings form.
      */
-    public function index(): View
+    public function index(EmbedConsentCatalog $embedCatalog): View
     {
         return view('dixlase-cookie::admin.cookie.settings.index', array_merge($this->viewParams, [
             'cookieConsentEnabled' => (bool) DixlaseCookieSetting::getValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY),
@@ -79,19 +80,34 @@ class CookieAdminController extends Controller
             'privacyUrl' => (string) DixlaseCookieSetting::getValue(InjectCookieConsentBanner::PRIVACY_URL_SETTING_KEY, ''),
             'cookieUrl' => (string) DixlaseCookieSetting::getValue(InjectCookieConsentBanner::COOKIE_URL_SETTING_KEY, ''),
             'currentVersion' => $this->currentVersion(),
+            // All catalog embed services, and the operator's enabled subset,
+            // so the form can list each with an enable toggle.
+            'embedCatalog' => $embedCatalog->all(),
+            'enabledEmbeds' => $embedCatalog->enabledKeys(),
         ]));
     }
 
     /**
      * Persist the settings form.
      */
-    public function update(UpdateCookieSettingsRequest $request): RedirectResponse
+    public function update(UpdateCookieSettingsRequest $request, EmbedConsentCatalog $embedCatalog): RedirectResponse
     {
         $validated = $request->validated();
 
         DixlaseCookieSetting::setValue(
             InjectCookieConsentBanner::ENABLED_SETTING_KEY,
             ! empty($validated['cookie_consent_enabled']) ? '1' : '0',
+        );
+
+        // Persist the enabled embed services as a JSON list of catalog keys.
+        // Keys are intersected with the catalog so a submission can never
+        // enable a category the plugin does not define, and the stored order
+        // follows the catalog.
+        $submittedEmbeds = array_keys(array_filter((array) ($validated['embeds'] ?? [])));
+        $enabledEmbeds = array_values(array_intersect($embedCatalog->catalogKeys(), $submittedEmbeds));
+        DixlaseCookieSetting::setValue(
+            EmbedConsentCatalog::SETTING_KEY,
+            json_encode($enabledEmbeds),
         );
 
         // Store the raw integer; CookieConsentController::currentLifetimeDays()

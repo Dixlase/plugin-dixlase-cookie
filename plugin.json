@@ -6,8 +6,8 @@
     "slug": "dixlase-cookie",
     "version": "0.1.16-dev",
     "description": {
-        "en": "GDPR-ready cookie consent plugin. Provides a per-category consent banner (necessary / functional / analytics / marketing) and a re-openable panel to withdraw consent anytime.",
-        "ja": "GDPR対応のクッキー同意プラグイン。カテゴリ別（必須／機能／分析／マーケティング）の同意バナーと、同意をいつでも撤回できる設定画面を提供します。"
+        "en": "GDPR-ready cookie consent plugin. Provides a per-category consent banner (necessary / functional / analytics / marketing) and a re-openable panel to withdraw consent anytime. Operators can optionally enable per-service consent toggles for external embeds (X, YouTube, Maps).",
+        "ja": "GDPR対応のクッキー同意プラグイン。カテゴリ別（必須／機能／分析／マーケティング）の同意バナーと、同意をいつでも撤回できる設定画面を提供します。外部埋め込み（X・YouTube・マップ）のサービス別同意トグルを任意で有効化できます。"
     },
     "author": "exc-D inc.",
     "author_id": "exc-d-inc",

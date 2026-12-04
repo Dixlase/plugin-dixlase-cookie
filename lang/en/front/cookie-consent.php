@@ -56,4 +56,25 @@ return [
 
     'privacy_link' => 'Privacy Policy',
     'cookie_link' => 'Cookie Policy',
+
+    // External embeds (shown only when the operator enables a service).
+    'embeds_notice_intro' => 'The toggles below control content embedded from other companies. Turning one on loads that content, and the provider receives your access information:',
+    'embeds_provider_policy' => 'Provider privacy policy',
+    'embeds' => [
+        'x' => [
+            'label' => 'X (embedded posts)',
+            'data' => 'IP address, device and browser information, X cookies',
+            'purpose' => 'to display embedded X posts',
+        ],
+        'youtube' => [
+            'label' => 'YouTube (embedded videos)',
+            'data' => 'IP address, device and browser information',
+            'purpose' => 'to display embedded YouTube videos',
+        ],
+        'google_maps' => [
+            'label' => 'Google Maps (embedded maps)',
+            'data' => 'IP address, device and browser information',
+            'purpose' => 'to display embedded Google Maps',
+        ],
+    ],
 ];
