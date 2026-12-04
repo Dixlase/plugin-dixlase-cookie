@@ -47,6 +47,10 @@ return [
     'cookie_url_label' => 'Cookie Policy',
     'url_invalid' => 'Enter an absolute http(s) URL or a path. Schemes such as javascript: are not allowed.',
 
+    'embeds_heading' => 'External content (embeds)',
+    'embeds_help' => 'Enable a per-service consent toggle for third-party content embedded in your pages. Each service you enable appears as its own toggle in the banner, with a note about what is sent to the provider. This is notice and consent only — it does not by itself stop the embed from loading.',
+    'embeds_bump_note' => 'After enabling a service, use "Re-prompt all visitors" below so visitors who already chose are asked again, including about the new service.',
+
     'version_heading' => 'Re-prompt all visitors',
     'version_help' => 'Current consent version: :version. Bumping the version invalidates every stored choice so the banner re-appears for everyone — use this after a privacy policy revision.',
     'bump_button' => 'Ask everyone to re-consent',

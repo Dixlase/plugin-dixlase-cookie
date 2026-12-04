@@ -46,6 +46,7 @@ use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieConsent;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
 use Plugins\DixlaseCookie\App\Services\CookieConsentStateProvider;
+use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -187,6 +188,36 @@ class CookieConsentBannerTest extends TestCase
         // order and the accessibility tree whenever the panel is closed, so a
         // keyboard user cannot Tab into controls they cannot see (issue #19).
         $response->assertSee('class="dxlc-details-inner" :inert="!showDetails"', false);
+    }
+
+    public function test_enabled_embed_services_render_as_toggles_with_ledger(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        // The enabled service is a key in the Alpine `cats` object (so the
+        // accept request carries it) and a labelled toggle.
+        $response->assertSee("embed_x: '", false);
+        $response->assertSee(__('dixlase-cookie::front/cookie-consent.embeds.x.label'), false);
+        // Destination ledger: the provider and its own privacy-policy link.
+        $response->assertSee('X Corp.', false);
+        $response->assertSee('https://x.com/en/privacy', false);
+        // A service the operator did NOT enable does not appear.
+        $response->assertDontSee('embed_youtube', false);
+    }
+
+    public function test_no_embed_markup_when_none_enabled(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        $response->assertDontSee('embed_x', false);
+        $response->assertDontSee('dxlc-ledger', false);
     }
 
     public function test_nothing_is_injected_when_disabled(): void

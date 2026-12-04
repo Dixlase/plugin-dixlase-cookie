@@ -47,6 +47,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     - $current:  array<string,bool>  the visitor's current category map,
                        used to pre-fill the toggles when re-opening
     - $links:    list<array{url:string,label:string}>  optional policy links
+    - $embeds:   list<array{key:string,short:string,provider:string,policy_url:string}>
+                       embed services the operator has enabled; each is
+                       rendered as an extra per-service toggle plus a
+                       destination-ledger line. Empty by default, so the
+                       banner is unchanged when none are enabled.
 
     The submit() helper posts the chosen category map to the accept
     endpoint; necessary is implicit server-side. Every action (accept-all,
@@ -57,6 +62,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @php($links = $links ?? [])
 @php($autoOpen = $autoOpen ?? true)
 @php($current = $current ?? [])
+@php($embeds = $embeds ?? [])
 
 <div data-cookie-consent
      data-autoopen="{{ $autoOpen ? '1' : '0' }}"
@@ -70,11 +76,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
              to pre-expand it there. --}}
         showDetails: false,
         detailsClass() { return this.showDetails ? 'is-open' : ''; },
-        {{-- Strings '1'/'0' so an unchecked toggle posts a definite denial. --}}
+        {{-- Strings '1'/'0' so an unchecked toggle posts a definite denial.
+             Any enabled embed services are appended as extra keys, pre-filled
+             from the visitor's current snapshot the same way. --}}
         cats: {
             functional: '{{ ($current['functional'] ?? false) ? '1' : '0' }}',
             analytics: '{{ ($current['analytics'] ?? false) ? '1' : '0' }}',
-            marketing: '{{ ($current['marketing'] ?? false) ? '1' : '0' }}'
+            marketing: '{{ ($current['marketing'] ?? false) ? '1' : '0' }}'@foreach ($embeds as $embed),
+            {{ $embed['key'] }}: '{{ ($current[$embed['key']] ?? false) ? '1' : '0' }}'@endforeach
+
         },
         async submit(payload) {
             try {
@@ -90,8 +100,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 if (r.ok) this.open = false;
             } catch (e) {}
         },
-        acceptAll() { this.cats = { functional: '1', analytics: '1', marketing: '1' }; this.submit(this.cats); },
-        rejectAll() { this.cats = { functional: '0', analytics: '0', marketing: '0' }; this.submit(this.cats); },
+        {{-- Grant / deny every current key (standard categories plus any
+             enabled embed services), so acceptAll / rejectAll cover the
+             embed toggles too rather than dropping them. --}}
+        acceptAll() { for (const k in this.cats) { this.cats[k] = '1'; } this.submit(this.cats); },
+        rejectAll() { for (const k in this.cats) { this.cats[k] = '0'; } this.submit(this.cats); },
         saveSelection() { this.submit(this.cats); }
      }">
 
@@ -200,7 +213,38 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     <span class="dxlc-toggle-track" aria-hidden="true"><span class="dxlc-toggle-thumb"></span></span>
                     <span class="dxlc-toggle-label">{{ __('dixlase-cookie::front/cookie-consent.marketing_label') }}</span>
                 </label>
+
+                {{-- One extra toggle per operator-enabled embed service. The
+                     `cats` object already carries each key (above), so the
+                     binding mirrors the standard categories exactly. --}}
+                @foreach ($embeds as $embed)
+                <label class="dxlc-toggle">
+                    <input type="checkbox" class="dxlc-toggle-input"
+                           :checked="cats.{{ $embed['key'] }} === '1'"
+                           @change="cats.{{ $embed['key'] }} = $event.target.checked ? '1' : '0'">
+                    <span class="dxlc-toggle-track" aria-hidden="true"><span class="dxlc-toggle-thumb"></span></span>
+                    <span class="dxlc-toggle-label">{{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label') }}</span>
+                </label>
+                @endforeach
             </div>
+
+            {{-- Destination ledger for the enabled embeds: who receives the
+                 visitor's information, what is sent, why, and the provider's
+                 own privacy policy. Shown only when a service is enabled. --}}
+            @if (! empty($embeds))
+                <div class="dxlc-ledger">
+                    <p class="dxlc-ledger-intro">{{ __('dixlase-cookie::front/cookie-consent.embeds_notice_intro') }}</p>
+                    <ul class="dxlc-ledger-list">
+                        @foreach ($embeds as $embed)
+                            <li class="dxlc-ledger-item">
+                                <span class="dxlc-ledger-name">{{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label') }}</span>
+                                <span class="dxlc-ledger-meta">{{ $embed['provider'] }} — {{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.data') }} / {{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.purpose') }}</span>
+                                <a href="{{ $embed['policy_url'] }}" target="_blank" rel="noopener noreferrer" class="dxlc-link dxlc-ledger-link">{{ __('dixlase-cookie::front/cookie-consent.embeds_provider_policy') }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
                 {{-- Save the current selection; styled like the action buttons
                      (right-aligned), inside the collapsible panel. --}}

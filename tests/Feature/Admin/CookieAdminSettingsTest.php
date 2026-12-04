@@ -46,6 +46,7 @@ use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Http\Controllers\Front\CookieConsentController;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
 use Plugins\DixlaseCookie\App\Services\CookieConsentStateProvider;
+use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 use Tests\TestCase;
 
 /**
@@ -159,6 +160,43 @@ class CookieAdminSettingsTest extends TestCase
         $this->assertSame('180', DixlaseCookieSetting::getValue(CookieConsentController::LIFETIME_DAYS_SETTING_KEY));
         $this->assertSame('/privacy', DixlaseCookieSetting::getValue(InjectCookieConsentBanner::PRIVACY_URL_SETTING_KEY));
         $this->assertSame('https://example.com/cookies', DixlaseCookieSetting::getValue(InjectCookieConsentBanner::COOKIE_URL_SETTING_KEY));
+    }
+
+    public function test_can_enable_embed_services(): void
+    {
+        $response = $this->actingAs($this->admin, 'member')->patch($this->updateUrl, [
+            'cookie_consent_enabled' => '1',
+            'embeds' => ['embed_x' => '1'],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertSame(
+            ['embed_x'],
+            json_decode((string) DixlaseCookieSetting::getValue(EmbedConsentCatalog::SETTING_KEY), true),
+        );
+    }
+
+    public function test_unknown_embed_key_is_ignored_on_save(): void
+    {
+        $this->actingAs($this->admin, 'member')->patch($this->updateUrl, [
+            'embeds' => ['embed_x' => '1', 'embed_not_in_catalog' => '1'],
+        ]);
+
+        $this->assertSame(
+            ['embed_x'],
+            json_decode((string) DixlaseCookieSetting::getValue(EmbedConsentCatalog::SETTING_KEY), true),
+        );
+    }
+
+    public function test_embed_services_cleared_when_omitted(): void
+    {
+        $this->actingAs($this->admin, 'member')->patch($this->updateUrl, ['embeds' => ['embed_x' => '1']]);
+        $this->actingAs($this->admin, 'member')->patch($this->updateUrl, []);
+
+        $this->assertSame(
+            [],
+            json_decode((string) DixlaseCookieSetting::getValue(EmbedConsentCatalog::SETTING_KEY), true),
+        );
     }
 
     public function test_disabled_when_toggle_omitted(): void
