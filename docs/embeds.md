@@ -1,0 +1,69 @@
+# 外部埋め込みの同意ゲート（開発者向け）
+
+YouTube・X・Google マップなどの第三者コンテンツを埋め込むと、**ページを表示した瞬間**に訪問者の情報（IP アドレス、端末・ブラウザ情報、提供元の Cookie など）がその提供元へ送信されます。GDPR の同意モデルや外部送信規律では、これは同意を得てから行うべき送信として扱われます。
+
+DixlaseCookie は、埋め込みを**同意されるまで読み込ませない**ための小さなフロント基盤を提供します。コンテンツ側（投稿・ページプラグインやサイト著者）は、決められたマークアップで埋め込みを包むだけで、同意ゲートと「表示する」ボタンを得られます。各プラグインが同意ロジックを再実装する必要はありません。
+
+## 前提
+
+- この基盤は**バナーが有効なときだけ**ページに載ります（スクリプトはバナーと一緒に注入されます）。同意を収集していないサイトでは、埋め込みはゲートされず通常どおり読み込まれます。
+- 「表示する」ボタンが同意を記録できるのは、そのカテゴリを**運営者が有効化している**場合だけです。埋め込みサービス（X・YouTube・Google マップ）のカテゴリは、Cookie 管理設定の「外部コンテンツ（埋め込み）」で有効化します。有効化されていないカテゴリは受理されません。
+
+## マークアップ規約
+
+埋め込みを次の形で包みます。実際の iframe / script は `<template>` の中に置きます。`<template>` の中身は DOM に展開されるまで読み込まれないため、同意前は提供元へ一切送信されません。
+
+```html
+<div data-dxlc-embed="embed_youtube" data-dxlc-provider="Google LLC">
+    <template data-dxlc-embed-content>
+        <iframe src="https://www.youtube.com/embed/VIDEO_ID"
+                title="..." loading="lazy" allowfullscreen></iframe>
+    </template>
+</div>
+```
+
+| 属性 | 必須 | 役割 |
+| --- | --- | --- |
+| `data-dxlc-embed="<category>"` | 必須 | ゲートに使う同意カテゴリキー。埋め込みサービスは `embed_x` / `embed_youtube` / `embed_google_maps`。標準カテゴリ（`analytics` など）も指定可能 |
+| `data-dxlc-provider="<name>"` | 任意 | プレースホルダ案内に出す提供元名。省略すると汎用の文言になる |
+| `<template data-dxlc-embed-content>` | 必須 | 同意後に DOM へ展開される実際の埋め込み |
+
+### 動作
+
+- **同意済み** — 読み込み時（および同意変更時）に、`<template>` の中身を DOM へ移して埋め込みを表示します。
+- **未同意** — 提供元名と「表示する」ボタンを添えた簡易プレースホルダを表示します。ボタンを押すと、そのカテゴリ**のみ**の同意を（既存の判断にマージして）記録し、埋め込みを差し替えます。
+- 独自のプレースホルダを置きたい場合は、`<div>` の中に `data-dxlc-placeholder` を持つ要素を入れておきます。既定のプレースホルダは生成されず、同意時にその要素は取り除かれます。
+
+## クライアント API
+
+スクリプトは `window.DixlaseCookie` を公開します。
+
+| メソッド | 返り値 | 説明 |
+| --- | --- | --- |
+| `has(category)` | `boolean` | そのカテゴリが同意済みか |
+| `categories()` | `object` | 現在のスナップショット（読み取り専用コピー） |
+| `onChange(callback)` | `void` | 同意変更時に `callback(snapshot)` を呼ぶ購読 |
+| `version()` | `number \| null` | 現在の同意ポリシーのバージョン |
+
+同意が記録される（バナーの許可／拒否／選択保存、または埋め込みの「表示する」）たびに、`dixlase-cookie:changed` イベントが `document` にディスパッチされ、`detail` に新しいスナップショット（真偽値のマップ）が入ります。
+
+```js
+window.DixlaseCookie.onChange(function (snapshot) {
+    if (snapshot.analytics) {
+        // 例: 計測スクリプトを初期化する
+    }
+});
+
+// 低レベルに扱いたい場合:
+document.addEventListener('dixlase-cookie:changed', function (e) {
+    console.log('new consent', e.detail);
+});
+```
+
+## CSP
+
+スクリプトはバニラ JS のみで、`eval` も Alpine も使いません。インラインスクリプトはプロジェクトの CSP が要求する `<script @cspNonce>` 形で注入され、インラインイベントハンドラ（`onclick` など）は使いません。状態は非実行の `<script type="application/json" id="dxlc-consent-state">` に載ります。
+
+## 関連ドキュメント
+
+- [管理画面の設定](admin-settings.md) — バナー表示 / 埋め込みサービスの有効化 / 同意バージョン管理

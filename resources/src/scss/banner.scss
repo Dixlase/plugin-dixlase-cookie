@@ -329,3 +329,51 @@
 @media (prefers-reduced-motion: reduce) {
     .dxlc-enter, .dxlc-leave, .dxlc-toggle-track, .dxlc-toggle-thumb, .dxlc-btn { transition: none; }
 }
+
+/* ---- Deferred embed placeholder ------------------------------------- */
+/* Rendered inline in page content (outside the `.dxlc` banner scope), in
+   place of a third-party embed until its consent category is allowed, so
+   it carries its own self-contained colours rather than the banner's
+   scoped `--dxlc-*` variables. Dark mode follows the same class-based
+   `.dark` strategy as the banner. */
+.dxlc-embed-ph {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid #e5e7eb;        /* gray-200 */
+    border-radius: 0.5rem;
+    background: #f9fafb;              /* gray-50 */
+    color: #374151;                  /* gray-700 */
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+.dxlc-embed-ph-msg { margin: 0; }
+.dxlc-embed-ph-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background: #2563eb;             /* blue-600 */
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.dxlc-embed-ph-btn:hover { background: #3b82f6; }   /* blue-500 */
+.dxlc-embed-ph-btn:active { background: #1d4ed8; }  /* blue-700 */
+
+.dark .dxlc-embed-ph {
+    border-color: #374151;           /* gray-700 */
+    background: #1f2937;             /* gray-800 */
+    color: #d1d5db;                  /* gray-300 */
+}
+.dark .dxlc-embed-ph-btn { background: #3b82f6; }
+.dark .dxlc-embed-ph-btn:hover { background: #60a5fa; }
+
+@media (prefers-reduced-motion: reduce) {
+    .dxlc-embed-ph-btn { transition: none; }
+}

@@ -202,6 +202,24 @@ class InjectCookieConsentBanner
     }
 
     /**
+     * The current consent policy version, or null when no provider is
+     * bound / it errors. Forwarded to the client so the embed-consent
+     * layer can expose it; never fatal to the banner.
+     */
+    protected function currentVersion(): ?int
+    {
+        try {
+            if (! app()->bound(ConsentStateProviderInterface::class)) {
+                return null;
+            }
+
+            return app(ConsentStateProviderInterface::class)->version();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * Whether the request targets the admin area, where the banner is
      * never shown.
      */
@@ -242,6 +260,9 @@ class InjectCookieConsentBanner
                 // persistent "Cookie settings" trigger.
                 'autoOpen' => $current === [],
                 'current' => $current,
+                // Forwarded to the embed-consent layer so the client API
+                // can expose the policy version alongside the snapshot.
+                'consentVersion' => $this->currentVersion(),
             ])->render();
         } catch (\Throwable $e) {
             return '';
