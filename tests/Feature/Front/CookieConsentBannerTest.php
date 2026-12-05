@@ -237,6 +237,75 @@ class CookieConsentBannerTest extends TestCase
         $response->assertSee("marketing: '0'", false);
     }
 
+    public function test_embed_consent_api_is_injected_when_enabled(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        // The non-executable state blob and the client API ship with the
+        // banner so page markup can gate deferred third-party embeds.
+        $response->assertSee('id="dxlc-consent-state"', false);
+        $response->assertSee('window.DixlaseCookie', false);
+        // The banner broadcasts decisions, and the layer reacts to them.
+        $response->assertSee('dixlase-cookie:changed', false);
+        // It activates the documented placeholder convention.
+        $response->assertSee('[data-dxlc-embed]', false);
+    }
+
+    public function test_state_blob_carries_the_visitor_snapshot(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+
+        $uuid = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+        DixlaseCookieConsent::create([
+            'consent_id' => $uuid,
+            'categories' => ['necessary' => true, 'functional' => false, 'analytics' => true, 'marketing' => false],
+            'policy_version' => 1,
+            'consented_at' => now(),
+        ]);
+
+        $this->withoutMiddleware(EncryptCookies::class);
+
+        $response = $this
+            ->withUnencryptedCookie(CookieConsentStateProvider::COOKIE_NAME, $uuid)
+            ->get($this->pageUrl);
+
+        $response->assertOk();
+        // The client reads its initial state from this blob, so the
+        // visitor's granted categories must be serialized into it.
+        $response->assertSee('"analytics":true', false);
+        $response->assertSee('"marketing":false', false);
+    }
+
+    public function test_state_blob_carries_the_managed_categories(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        // The client uses this list to tell a category it can gate from one
+        // it can never gate (which it then loads as-is instead of stranding
+        // behind a dead allow button). The banner's own toggles are always
+        // managed; the per-service embed catalog is not installed on this
+        // branch, so no embed_* category appears.
+        $response->assertSee('"managed":["necessary","functional","analytics","marketing"]', false);
+        $response->assertDontSee('embed_youtube', false);
+    }
+
+    public function test_embed_consent_api_absent_when_disabled(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '0');
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        $response->assertDontSee('dxlc-consent-state', false);
+        $response->assertDontSee('window.DixlaseCookie', false);
+    }
+
     public function test_policy_links_render_when_url_settings_are_present(): void
     {
         DixlaseCookieSetting::setMany([

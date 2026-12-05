@@ -47,6 +47,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     - $current:  array<string,bool>  the visitor's current category map,
                        used to pre-fill the toggles when re-opening
     - $links:    list<array{url:string,label:string}>  optional policy links
+    - $consentVersion: int|null  the current policy version, forwarded to
+                       the embed-consent layer (see cookie-consent-embeds)
+    - $managed:  list<string>  the categories this banner manages, forwarded
+                       to the embed-consent layer so it loads an un-gateable
+                       embed as-is instead of stranding it
 
     The submit() helper posts the chosen category map to the accept
     endpoint; necessary is implicit server-side. Every action (accept-all,
@@ -57,6 +62,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @php($links = $links ?? [])
 @php($autoOpen = $autoOpen ?? true)
 @php($current = $current ?? [])
+@php($consentVersion = $consentVersion ?? null)
+@php($managed = $managed ?? [])
 
 <div data-cookie-consent
      data-autoopen="{{ $autoOpen ? '1' : '0' }}"
@@ -87,7 +94,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     },
                     body: JSON.stringify(payload)
                 });
-                if (r.ok) this.open = false;
+                if (r.ok) {
+                    this.open = false;
+                    {{-- Broadcast the authoritative post-decision snapshot so the
+                         embed-consent layer (and any onChange subscriber) can
+                         activate or re-gate deferred third-party content without
+                         a page reload. --}}
+                    let detail = null;
+                    try {
+                        const data = await r.json();
+                        detail = (data && data.consent) ? data.consent : null;
+                    } catch (e) {}
+                    this.$dispatch('dixlase-cookie:changed', detail);
+                }
             } catch (e) {}
         },
         acceptAll() { this.cats = { functional: '1', analytics: '1', marketing: '1' }; this.submit(this.cats); },
@@ -230,3 +249,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </div>
     </div>
 </div>
+
+{{-- Client consent API + deferred-embed placeholder swap. Rides with the
+     banner so it ships only where consent is being collected. --}}
+@include('dixlase-cookie::front.cookie-consent-embeds', ['current' => $current, 'consentVersion' => $consentVersion, 'managed' => $managed])
