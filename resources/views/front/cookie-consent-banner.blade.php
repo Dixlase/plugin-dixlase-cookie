@@ -49,6 +49,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     - $links:    list<array{url:string,label:string}>  optional policy links
     - $consentVersion: int|null  the current policy version, forwarded to
                        the embed-consent layer (see cookie-consent-embeds)
+    - $managed:  list<string>  the categories this banner manages, forwarded
+                       to the embed-consent layer so it loads an un-gateable
+                       embed as-is instead of stranding it
 
     The submit() helper posts the chosen category map to the accept
     endpoint; necessary is implicit server-side. Every action (accept-all,
@@ -60,6 +63,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @php($autoOpen = $autoOpen ?? true)
 @php($current = $current ?? [])
 @php($consentVersion = $consentVersion ?? null)
+@php($managed = $managed ?? [])
 
 <div data-cookie-consent
      data-autoopen="{{ $autoOpen ? '1' : '0' }}"
@@ -248,4 +252,4 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 {{-- Client consent API + deferred-embed placeholder swap. Rides with the
      banner so it ships only where consent is being collected. --}}
-@include('dixlase-cookie::front.cookie-consent-embeds', ['current' => $current, 'consentVersion' => $consentVersion])
+@include('dixlase-cookie::front.cookie-consent-embeds', ['current' => $current, 'consentVersion' => $consentVersion, 'managed' => $managed])

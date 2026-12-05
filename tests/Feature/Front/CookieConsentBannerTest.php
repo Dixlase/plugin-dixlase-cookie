@@ -279,6 +279,22 @@ class CookieConsentBannerTest extends TestCase
         $response->assertSee('"marketing":false', false);
     }
 
+    public function test_state_blob_carries_the_managed_categories(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        // The client uses this list to tell a category it can gate from one
+        // it can never gate (which it then loads as-is instead of stranding
+        // behind a dead allow button). The banner's own toggles are always
+        // managed; the per-service embed catalog is not installed on this
+        // branch, so no embed_* category appears.
+        $response->assertSee('"managed":["necessary","functional","analytics","marketing"]', false);
+        $response->assertDontSee('embed_youtube', false);
+    }
+
     public function test_embed_consent_api_absent_when_disabled(): void
     {
         DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '0');

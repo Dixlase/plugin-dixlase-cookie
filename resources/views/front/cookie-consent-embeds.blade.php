@@ -54,13 +54,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     Expects:
     - $current:        array<string,bool>  the visitor's current snapshot
     - $consentVersion: int|null            the current policy version
+    - $managed:        list<string>         the categories the banner manages;
+                       a placeholder whose category is NOT in this set is
+                       activated as-is (the banner can never gate it)
 --}}
 @php
     $current = $current ?? [];
     $consentVersion = $consentVersion ?? null;
+    $managed = array_values(array_filter((array) ($managed ?? []), 'is_string'));
     // Assembled here (not inline in the directives below) so Blade's
     // directive parser never has to balance the nested calls / brackets.
-    $dxlcState = ['categories' => (object) array_map(fn ($v) => (bool) $v, $current), 'version' => $consentVersion];
+    $dxlcState = ['categories' => (object) array_map(fn ($v) => (bool) $v, $current), 'version' => $consentVersion, 'managed' => $managed];
     $dxlcAcceptUrl = route('dixlase-cookie::cookie-consent.accept');
     $dxlcCsrf = csrf_token();
     $dxlcStrings = [
@@ -85,12 +89,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     // place whenever a decision is recorded.
     var categories = {};
     var version = null;
+    // Set of category keys the banner manages, as a lookup map. A
+    // placeholder whose category is absent here cannot be gated (there is
+    // no toggle for it and the accept endpoint would not record it), so it
+    // is activated as-is rather than stranded. An absent/empty list is
+    // treated as "manages everything" so an older state blob keeps the
+    // prior gate-everything behaviour rather than opening embeds wholesale.
+    var managed = null;
     try {
         var el = document.getElementById('dxlc-consent-state');
         if (el) {
             var state = JSON.parse(el.textContent || '{}') || {};
             categories = state.categories || {};
             version = typeof state.version === 'undefined' ? null : state.version;
+            if (Array.isArray(state.managed) && state.managed.length) {
+                managed = {};
+                for (var m = 0; m < state.managed.length; m++) {
+                    managed[state.managed[m]] = true;
+                }
+            }
         }
     } catch (e) { categories = {}; }
 
@@ -98,6 +115,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
     function has(category) {
         return categories[category] === true;
+    }
+
+    // Whether the banner manages this category. When the state blob did
+    // not carry a managed list (null), fall back to "managed" so behaviour
+    // matches the pre-managed-list client: gate on consent only.
+    function isManaged(category) {
+        return managed === null ? true : managed[category] === true;
     }
 
     function snapshot() {
@@ -179,7 +203,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             var node = nodes[i];
             var category = node.getAttribute('data-dxlc-embed');
             if (!category) { continue; }
-            if (has(category)) { activate(node); }
+            // Consented, or a category the banner does not manage (and so
+            // can never gate): load it as-is. Otherwise hold it behind the
+            // placeholder until consent is recorded.
+            if (has(category) || !isManaged(category)) { activate(node); }
             else { showPlaceholder(node, category); }
         }
     }
