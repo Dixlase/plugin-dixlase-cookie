@@ -190,7 +190,7 @@ class CookieConsentBannerTest extends TestCase
         $response->assertSee('class="dxlc-details-inner" :inert="!showDetails"', false);
     }
 
-    public function test_enabled_embed_services_render_as_toggles_with_ledger(): void
+    public function test_enabled_embed_services_render_as_toggles(): void
     {
         DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
         DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));
@@ -202,9 +202,11 @@ class CookieConsentBannerTest extends TestCase
         // accept request carries it) and a labelled toggle.
         $response->assertSee("embed_x: '", false);
         $response->assertSee(__('dixlase-cookie::front/cookie-consent.embeds.x.label'), false);
-        // Destination ledger: the provider and its own privacy-policy link.
-        $response->assertSee('X Corp.', false);
-        $response->assertSee('https://x.com/en/privacy', false);
+        // No destination ledger: the provider's data/purpose disclosure lives
+        // in the cookie/privacy policy, not in the banner. Even with a service
+        // enabled, neither the ledger block nor the provider name appears.
+        $response->assertDontSee('dxlc-ledger', false);
+        $response->assertDontSee('X Corp.', false);
         // A service the operator did NOT enable does not appear.
         $response->assertDontSee('embed_youtube', false);
     }
