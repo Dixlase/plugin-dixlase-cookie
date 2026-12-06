@@ -107,6 +107,46 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     </div>
                 </div>
             </div>
+
+            {{-- Optional external embeds: enable a per-service consent toggle
+                 for third-party content (X, YouTube, Maps). Enabling one adds
+                 a toggle to the banner and discloses the destination; it does
+                 NOT by itself defer the embed from loading (that is a separate
+                 follow-up). --}}
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    {{ __('dixlase-cookie::admin/cookie/settings/index.embeds_heading') }}
+                </h3>
+                <x-form-help-text :text="__('dixlase-cookie::admin/cookie/settings/index.embeds_help')" />
+
+                <div class="mt-4 space-y-4">
+                    @foreach ($embedCatalog as $embed)
+                        <div class="pt-4 border-t border-gray-100 dark:border-gray-700 first:pt-0 first:border-t-0">
+                            <x-form-toggle
+                                name="embeds[{{ $embed['key'] }}]"
+                                :label="__('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label')"
+                                :checked="old('embeds.'.$embed['key'], in_array($embed['key'], $enabledEmbeds, true))"
+                                value="1"
+                            />
+                            <x-form-help-text :text="$embed['provider'].' — '.__('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.data').' / '.__('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.purpose')" />
+                            <a href="{{ $embed['policy_url'] }}" target="_blank" rel="noopener noreferrer" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                                {{ __('dixlase-cookie::front/cookie-consent.embeds_provider_policy') }}
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- Content-Security-Policy caveat. Enabling a service here
+                     records consent, but an embed (X above all, which loads an
+                     external script) also has to pass the site's CSP. Provisional
+                     note in the plugin until the documentation site carries it
+                     and this links out to it. --}}
+                <div class="mt-4 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
+                    {!! nl2br(e(__('dixlase-cookie::admin/cookie/settings/index.embeds_csp_note'))) !!}
+                </div>
+
+                <x-form-help-text class="mt-4" :text="__('dixlase-cookie::admin/cookie/settings/index.embeds_bump_note')" />
+            </div>
         </div>
     </form>
 

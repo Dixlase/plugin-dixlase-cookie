@@ -56,4 +56,25 @@ return [
 
     'privacy_link' => 'プライバシーポリシー',
     'cookie_link' => 'クッキーポリシー',
+
+    // 外部埋め込み（運営者がサービスを有効化したときのみ表示）。
+    'embeds_notice_intro' => '下のトグルは、他社のコンテンツの埋め込みを制御します。有効にするとそのコンテンツを読み込み、提供元に閲覧情報が送られます:',
+    'embeds_provider_policy' => '提供元のプライバシーポリシー',
+    'embeds' => [
+        'x' => [
+            'label' => 'X（投稿の埋め込み）',
+            'data' => 'IP アドレス、端末・ブラウザの情報、X の Cookie',
+            'purpose' => 'X の投稿の埋め込みを表示するため',
+        ],
+        'youtube' => [
+            'label' => 'YouTube（動画の埋め込み）',
+            'data' => 'IP アドレス、端末・ブラウザの情報',
+            'purpose' => 'YouTube の動画の埋め込みを表示するため',
+        ],
+        'google_maps' => [
+            'label' => 'Google マップ（地図の埋め込み）',
+            'data' => 'IP アドレス、端末・ブラウザの情報',
+            'purpose' => 'Google マップの埋め込みを表示するため',
+        ],
+    ],
 ];
