@@ -169,7 +169,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         }
     }
 
-    // A <script> moved from a <template> into the live DOM via cloneNode
+    // A script element moved from a <template> into the live DOM via cloneNode
     // does NOT execute (per the HTML spec), so an embed that needs a loader
     // — X's widgets.js, say — would never run on activation. Re-create each
     // script element so the browser runs it. This does not widen CSP: the
