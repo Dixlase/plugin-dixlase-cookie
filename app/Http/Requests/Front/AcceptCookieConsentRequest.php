@@ -34,17 +34,24 @@ namespace Plugins\DixlaseCookie\App\Http\Requests\Front;
 
 use App\Enums\ConsentCategory;
 use Illuminate\Foundation\Http\FormRequest;
+use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 
 /**
  * Validates a visitor's banner submission.
  *
- * Only the three optional categories are validated; `necessary` is
+ * The three optional standard categories are validated; `necessary` is
  * implicit and always granted, so any value the client sends for it is
  * ignored by the controller. Each optional category is an on/off flag —
  * absent means "not granted" (the controller reads them via
  * `boolean()`), so the field is `sometimes` rather than `required`,
  * which lets "reject all" submit an empty body and still record an
  * explicit denial.
+ *
+ * When the operator has enabled any embed services (X, YouTube, …), their
+ * category keys are validated and resolved the same way, so the banner's
+ * extra per-service toggles are recorded. A disabled service's key is not
+ * accepted, so a client cannot inject categories the operator never
+ * enabled.
  */
 class AcceptCookieConsentRequest extends FormRequest
 {
@@ -62,7 +69,7 @@ class AcceptCookieConsentRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             ConsentCategory::Functional->value => ['sometimes', 'boolean'],
             ConsentCategory::Analytics->value => ['sometimes', 'boolean'],
             ConsentCategory::Marketing->value => ['sometimes', 'boolean'],
@@ -70,6 +77,12 @@ class AcceptCookieConsentRequest extends FormRequest
             // the necessary toggle back; its value is never trusted.
             ConsentCategory::Necessary->value => ['sometimes', 'boolean'],
         ];
+
+        foreach ($this->enabledEmbedKeys() as $key) {
+            $rules[$key] = ['sometimes', 'boolean'];
+        }
+
+        return $rules;
     }
 
     /**
@@ -83,11 +96,29 @@ class AcceptCookieConsentRequest extends FormRequest
      */
     public function consentedCategories(): array
     {
-        return [
+        $map = [
             ConsentCategory::Necessary->value => true,
             ConsentCategory::Functional->value => $this->boolean(ConsentCategory::Functional->value),
             ConsentCategory::Analytics->value => $this->boolean(ConsentCategory::Analytics->value),
             ConsentCategory::Marketing->value => $this->boolean(ConsentCategory::Marketing->value),
         ];
+
+        foreach ($this->enabledEmbedKeys() as $key) {
+            $map[$key] = $this->boolean($key);
+        }
+
+        return $map;
+    }
+
+    /**
+     * The embed category keys the operator has enabled, if any. Resolved
+     * from the catalog service so a disabled service is never validated or
+     * persisted.
+     *
+     * @return list<string>
+     */
+    private function enabledEmbedKeys(): array
+    {
+        return app(EmbedConsentCatalog::class)->enabledKeys();
     }
 }

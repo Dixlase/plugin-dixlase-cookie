@@ -70,6 +70,11 @@ class UpdateCookieSettingsRequest extends FormRequest
             ],
             'cookie_consent_privacy_url' => ['nullable', 'string', 'max:500', $this->urlOrPathRule()],
             'cookie_consent_cookie_url' => ['nullable', 'string', 'max:500', $this->urlOrPathRule()],
+            // Map of embed category key => checkbox value for the enabled
+            // services. The controller intersects the keys with the catalog,
+            // so an unknown key here is harmless; this only shapes the input.
+            'embeds' => ['nullable', 'array'],
+            'embeds.*' => ['nullable', 'in:0,1'],
         ];
     }
 

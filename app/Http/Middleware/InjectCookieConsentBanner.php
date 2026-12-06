@@ -40,6 +40,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
+use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
@@ -309,6 +310,10 @@ class InjectCookieConsentBanner
                 // never gate (no toggle, no acceptable consent) as-is
                 // rather than stranding it behind a dead allow button.
                 'managed' => $this->managedCategories(),
+                // Enabled embed services, each rendered as its own banner
+                // toggle plus a destination-ledger line. Empty when the
+                // operator has enabled none, so the banner is unchanged.
+                'embeds' => $this->resolveEmbeds(),
             ])->render();
         } catch (\Throwable $e) {
             return '';
@@ -372,5 +377,21 @@ class InjectCookieConsentBanner
         }
 
         return $links;
+    }
+
+    /**
+     * The enabled embed services passed to the banner. Any failure (table
+     * not migrated, unreadable setting) collapses to none, so the banner
+     * degrades to the standard categories rather than being suppressed.
+     *
+     * @return list<array{key: string, short: string, provider: string, policy_url: string}>
+     */
+    protected function resolveEmbeds(): array
+    {
+        try {
+            return app(EmbedConsentCatalog::class)->enabled();
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 }

@@ -42,6 +42,7 @@ use Plugins\DixlaseCookie\App\Http\Controllers\Front\CookieConsentController;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieConsent;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
 use Plugins\DixlaseCookie\App\Services\CookieConsentStateProvider;
+use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 use Tests\TestCase;
 
 /**
@@ -128,6 +129,41 @@ class CookieConsentAcceptTest extends TestCase
                 && $event->current['marketing'] === false
                 && $event->version === 1;
         });
+    }
+
+    public function test_enabled_embed_category_is_validated_and_recorded(): void
+    {
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));
+
+        $response = $this->postJson($this->acceptUrl, [
+            'analytics' => true,
+            'embed_x' => true,
+            // A service the operator did NOT enable must be ignored, never
+            // persisted, even if a client posts its key.
+            'embed_youtube' => true,
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('consent.embed_x', true);
+
+        $row = DixlaseCookieConsent::query()->firstOrFail();
+        $this->assertTrue($row->categories['embed_x']);
+        $this->assertArrayNotHasKey('embed_youtube', $row->categories);
+    }
+
+    public function test_denied_enabled_embed_category_is_not_granted(): void
+    {
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));
+
+        $response = $this->postJson($this->acceptUrl, [
+            'embed_x' => false,
+        ]);
+
+        $response->assertOk();
+        $row = DixlaseCookieConsent::query()->firstOrFail();
+        // A denied optional category is stored as "not granted" (absent from
+        // the granted list), so the provider reports it false.
+        $this->assertArrayNotHasKey('embed_x', $row->categories);
     }
 
     public function test_reject_all_records_an_explicit_denial(): void
