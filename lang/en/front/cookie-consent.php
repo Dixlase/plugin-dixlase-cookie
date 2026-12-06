@@ -57,6 +57,14 @@ return [
     'privacy_link' => 'Privacy Policy',
     'cookie_link' => 'Cookie Policy',
 
+    // Shown in place of a deferred third-party embed until the visitor
+    // allows its consent category. :provider is the embed's provider name.
+    'embed_gate' => [
+        'notice' => 'This content is from :provider. Showing it loads external content and sends information to that provider.',
+        'notice_generic' => 'This content comes from an external provider. Showing it loads external content and sends information to that provider.',
+        'allow' => 'Show content',
+    ],
+
     // External embeds (shown only when the operator enables a service).
     'embeds_notice_intro' => 'The toggles below control content embedded from other companies. Turning one on loads that content, and the provider receives your access information:',
     'embeds_provider_policy' => 'Provider privacy policy',

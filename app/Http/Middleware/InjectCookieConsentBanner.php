@@ -34,6 +34,7 @@ namespace Plugins\DixlaseCookie\App\Http\Middleware;
 
 use App\Contracts\Cookie\ConsentStateProviderInterface;
 use App\Contracts\TranslationResolver;
+use App\Enums\ConsentCategory;
 use App\Helpers\LocaleHelper;
 use Closure;
 use Illuminate\Http\Request;
@@ -203,6 +204,64 @@ class InjectCookieConsentBanner
     }
 
     /**
+     * The current consent policy version, or null when no provider is
+     * bound / it errors. Forwarded to the client so the embed-consent
+     * layer can expose it; never fatal to the banner.
+     */
+    protected function currentVersion(): ?int
+    {
+        try {
+            if (! app()->bound(ConsentStateProviderInterface::class)) {
+                return null;
+            }
+
+            return app(ConsentStateProviderInterface::class)->version();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * The consent categories this banner actually manages.
+     *
+     * Always the core categories, which are the banner's own toggles
+     * (`necessary` is implicit/always-on, included for completeness).
+     * Plus every operator-enabled per-service embed category when the
+     * per-service catalog is installed.
+     *
+     * The catalog is detected defensively: this primitive does not depend
+     * on the per-service-toggles feature, so when it is absent the set is
+     * just the core categories and every `embed_*` category counts as
+     * unmanaged — the client then loads such an embed as-is instead of
+     * gating it behind consent that can never be recorded. Any failure in
+     * the catalog degrades the same way rather than suppressing the set.
+     *
+     * @return list<string>
+     */
+    protected function managedCategories(): array
+    {
+        $managed = array_map(
+            static fn (ConsentCategory $category): string => $category->value,
+            ConsentCategory::cases(),
+        );
+
+        $catalogClass = 'Plugins\\DixlaseCookie\\App\\Services\\EmbedConsentCatalog';
+        if (class_exists($catalogClass) && method_exists($catalogClass, 'enabledKeys')) {
+            try {
+                foreach (app($catalogClass)->enabledKeys() as $key) {
+                    if (is_string($key) && $key !== '') {
+                        $managed[] = $key;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Degrade to the core categories; never fatal to the banner.
+            }
+        }
+
+        return array_values(array_unique($managed));
+    }
+
+    /**
      * Whether the request targets the admin area, where the banner is
      * never shown.
      */
@@ -243,6 +302,14 @@ class InjectCookieConsentBanner
                 // persistent "Cookie settings" trigger.
                 'autoOpen' => $current === [],
                 'current' => $current,
+                // Forwarded to the embed-consent layer so the client API
+                // can expose the policy version alongside the snapshot.
+                'consentVersion' => $this->currentVersion(),
+                // The categories this banner actually manages, so the
+                // embed-consent layer loads an embed whose category it can
+                // never gate (no toggle, no acceptable consent) as-is
+                // rather than stranding it behind a dead allow button.
+                'managed' => $this->managedCategories(),
                 // Enabled embed services, each rendered as its own banner
                 // toggle plus a destination-ledger line. Empty when the
                 // operator has enabled none, so the banner is unchanged.

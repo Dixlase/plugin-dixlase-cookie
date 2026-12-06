@@ -48,3 +48,4 @@ if (consent()->allows('analytics')) {
 ## 関連ドキュメント
 
 - [管理画面の設定](admin-settings.md) — バナー表示 / 寿命 / ポリシーリンク / 同意バージョン管理
+- [外部埋め込みの同意ゲート（開発者向け）](embeds.md) — `data-dxlc-embed` によるマークアップ規約とクライアント同意 API
