@@ -165,6 +165,28 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         if (tpl && tpl.content) {
             container.appendChild(tpl.content.cloneNode(true));
             if (tpl.parentNode) { tpl.parentNode.removeChild(tpl); }
+            runScripts(container);
+        }
+    }
+
+    // A <script> moved from a <template> into the live DOM via cloneNode
+    // does NOT execute (per the HTML spec), so an embed that needs a loader
+    // — X's widgets.js, say — would never run on activation. Re-create each
+    // script element so the browser runs it. This does not widen CSP: the
+    // policy still decides whether each script's src (or inline body) is
+    // allowed, so a provider script only runs where the operator has
+    // allowlisted it. Scope is the one embed container, so only this embed's
+    // scripts re-run.
+    function runScripts(container) {
+        var scripts = container.querySelectorAll('script');
+        for (var i = 0; i < scripts.length; i++) {
+            var old = scripts[i];
+            var fresh = document.createElement('script');
+            for (var a = 0; a < old.attributes.length; a++) {
+                fresh.setAttribute(old.attributes[a].name, old.attributes[a].value);
+            }
+            if (old.textContent) { fresh.textContent = old.textContent; }
+            if (old.parentNode) { old.parentNode.replaceChild(fresh, old); }
         }
     }
 

@@ -36,6 +36,22 @@ DixlaseCookie は、埋め込みを**同意されるまで読み込ませない*
 - **運営者が管理しないカテゴリ** — プレースホルダを出さず、読み込み時にそのまま埋め込みを展開します（バナーにトグルがなく同意を記録できないため、止め続けると永久に表示できないので）。
 - 独自のプレースホルダを置きたい場合は、`<div>` の中に `data-dxlc-placeholder` を持つ要素を入れておきます。既定のプレースホルダは生成されず、同意時にその要素は取り除かれます。
 
+### スクリプトを含む埋め込み（X の公式埋め込みなど）
+
+`<iframe>` だけでなく、**ローダースクリプトを使う埋め込み**（X の `widgets.js` など）も規約で包めます。`<template>` の中身を DOM へ移す際、`<script>` 要素は作り直して実行されるため、同意後にローダーが動きます（`<template>` から複製しただけの `<script>` は HTML 仕様上は実行されないので、この再実行で補います）。
+
+```html
+<div data-dxlc-embed="embed_x" data-dxlc-provider="X Corp.">
+    <template data-dxlc-embed-content>
+        <blockquote class="twitter-tweet">...</blockquote>
+        <script async src="https://platform.twitter.com/widgets.js"></script>
+    </template>
+</div>
+```
+
+- **CSP は迂回しません。** 再実行されるのは CSP が許可した src のスクリプトだけです。X のような第三者スクリプトを表示するには、運営者がセキュリティ設定の CSP カスタムディレクティブに提供元ドメインを追加する必要があります（例: X は `script-src` に `https://platform.x.com` と `https://platform.twitter.com`、`frame-src` に `https://platform.twitter.com`）。許可されていなければ、同意してもスクリプトはブロックされます。
+- **インラインスクリプト**（src 無しの `<script>`）は CSP の nonce が無いと実行されません。公式の埋め込みは外部 src を使うため通常は問題になりません。
+
 ## クライアント API
 
 スクリプトは `window.DixlaseCookie` を公開します。
