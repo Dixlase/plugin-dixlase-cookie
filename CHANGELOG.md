@@ -5,6 +5,37 @@ All notable changes to the DixlaseCookie plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.2.0] — 2026-12-06
+
+Version 0.2.0 collects #64 and #66 into one release. No breaking change; core 0.2.1 or later is
+still enough.
+
+### Added
+
+- Optional per-service consent for external embeds (#64). The operator can enable X, YouTube and
+  Google Maps under "External content (embeds)" in the Cookie settings; each enabled service
+  appears in the banner as its own toggle, with the provider and a link to its privacy policy.
+  Nothing changes until a service is enabled. After enabling one, bump the consent version to
+  ask visitors who have already decided again.
+- Embeds that wait for consent (#66). The banner now ships a small script and a markup
+  convention (`data-dxlc-embed="<category>"` around a `<template>`), so a post or page can hold
+  an embed back until the visitor allows its category. Until then a compact placeholder with a
+  "Show content" button is shown. Embeds that use a loader script, such as X's `widgets.js`, run once
+  they are shown. An embed whose category the operator does not manage loads as before. Sites
+  can read the decision through `window.DixlaseCookie` and the `dixlase-cookie:changed` event.
+  See `docs/embeds.md`.
+- The settings screen notes which CSP directives a third-party embed needs (for example, X's
+  scripts).
+
+### Changed
+
+- The banner stylesheet is rebuilt with the placeholder and per-service toggle styles.
+
+### Development
+
+- Deploys run when a release is published, not when a pull request is merged (#62).
+- The tests run on the newest LTS and the supported floor of MySQL and MariaDB (#61).
+
 ## [0.1.15] — 2026-11-09
 
 ### Development
