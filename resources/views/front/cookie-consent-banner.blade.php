@@ -228,24 +228,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 @endforeach
             </div>
 
-            {{-- Destination ledger for the enabled embeds: who receives the
-                 visitor's information, what is sent, why, and the provider's
-                 own privacy policy. Shown only when a service is enabled. --}}
-            @if (! empty($embeds))
-                <div class="dxlc-ledger">
-                    <p class="dxlc-ledger-intro">{{ __('dixlase-cookie::front/cookie-consent.embeds_notice_intro') }}</p>
-                    <ul class="dxlc-ledger-list">
-                        @foreach ($embeds as $embed)
-                            <li class="dxlc-ledger-item">
-                                <span class="dxlc-ledger-name">{{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label') }}</span>
-                                <span class="dxlc-ledger-meta">{{ $embed['provider'] }} — {{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.data') }} / {{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.purpose') }}</span>
-                                <a href="{{ $embed['policy_url'] }}" target="_blank" rel="noopener noreferrer" class="dxlc-link dxlc-ledger-link">{{ __('dixlase-cookie::front/cookie-consent.embeds_provider_policy') }}</a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
                 {{-- Save the current selection; styled like the action buttons
                      (right-aligned), inside the collapsible panel. --}}
                 <button type="button"

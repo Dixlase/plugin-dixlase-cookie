@@ -49,6 +49,7 @@ return [
 
     'embeds_heading' => '外部送信（埋め込み）',
     'embeds_help' => 'ページに埋め込む他社コンテンツについて、サービスごとの同意トグルを有効化します。有効にしたサービスはバナーに独立したトグルとして現れ、提供元に何が送られるかを併記します。これは案内と同意の取得のみで、これ自体で埋め込みの読み込みを止めるものではありません。',
+    'embeds_csp_note' => "同意の記録と、ブラウザの Content-Security-Policy（CSP）は別の仕組みです。埋め込みを表示するには CSP も通す必要があります。公式の埋め込みを使う場合は、セキュリティ設定 → CSP の「カスタムディレクティブ」に次を追加してください。\n・YouTube（サイト標準の埋め込み）: 追加不要（表示時に frame-src へ youtube-nocookie.com が自動で許可されます）。\n・Google マップ（iframe）: frame-src に https://www.google.com を追加。\n・X（公式の埋め込み／widgets.js）: script-src に https://platform.x.com と https://platform.twitter.com、frame-src に https://platform.twitter.com を追加（X は第三者スクリプトを読み込みます）。\n正確なドメインは埋め込み方法により変わることがあります。詳しい手順は別途ドキュメントに記載し、ここからリンクします。",
     'embeds_bump_note' => 'サービスを有効化したあとは、下の「全員に再同意を求める」を使って、すでに選択済みの訪問者にも新しいサービスについて改めて確認してください。',
 
     'version_heading' => '全訪問者に再同意を求める',

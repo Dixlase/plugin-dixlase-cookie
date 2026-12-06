@@ -136,6 +136,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     @endforeach
                 </div>
 
+                {{-- Content-Security-Policy caveat. Enabling a service here
+                     records consent, but an embed (X above all, which loads an
+                     external script) also has to pass the site's CSP. Provisional
+                     note in the plugin until the documentation site carries it
+                     and this links out to it. --}}
+                <div class="mt-4 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
+                    {!! nl2br(e(__('dixlase-cookie::admin/cookie/settings/index.embeds_csp_note'))) !!}
+                </div>
+
                 <x-form-help-text class="mt-4" :text="__('dixlase-cookie::admin/cookie/settings/index.embeds_bump_note')" />
             </div>
         </div>

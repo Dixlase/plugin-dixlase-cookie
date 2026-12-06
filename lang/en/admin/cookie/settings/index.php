@@ -49,6 +49,7 @@ return [
 
     'embeds_heading' => 'External content (embeds)',
     'embeds_help' => 'Enable a per-service consent toggle for third-party content embedded in your pages. Each service you enable appears as its own toggle in the banner, with a note about what is sent to the provider. This is notice and consent only — it does not by itself stop the embed from loading.',
+    'embeds_csp_note' => "Recording consent and the browser's Content-Security-Policy (CSP) are separate: an embed must also pass CSP to display. When you use a provider's official embed, add the following under Security settings → CSP custom directives:\n• YouTube (the built-in embed): nothing to add — frame-src is allowed automatically (youtube-nocookie.com) when it renders.\n• Google Maps (iframe): add https://www.google.com to frame-src.\n• X (official embed / widgets.js): add https://platform.x.com and https://platform.twitter.com to script-src, and https://platform.twitter.com to frame-src (X loads a third-party script).\nExact domains depend on the embed and can change; full instructions will be documented separately and linked here.",
     'embeds_bump_note' => 'After enabling a service, use "Re-prompt all visitors" below so visitors who already chose are asked again, including about the new service.',
 
     'version_heading' => 'Re-prompt all visitors',
