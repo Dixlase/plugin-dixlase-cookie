@@ -108,9 +108,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 </div>
             </div>
 
-            {{-- Optional external embeds: enable a per-service consent toggle
-                 for third-party content (X, YouTube, Maps). Enabling one adds
-                 a toggle to the banner and discloses the destination; it does
+            {{-- Optional external embeds: enable consent per service for
+                 third-party content (X, YouTube, Maps). The banner shows one
+                 combined toggle for the enabled services and lists each with
+                 its provider and policy link; enabling one does
                  NOT by itself defer the embed from loading (that is a separate
                  follow-up). --}}
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">

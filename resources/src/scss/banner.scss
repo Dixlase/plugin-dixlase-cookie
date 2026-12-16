@@ -208,26 +208,48 @@
 /* Always two columns: the card is now the same narrow width on every screen,
    so the previous 4-column desktop grid would be far too cramped. */
 
-/* Destination ledger for enabled embed services: a small, muted list that
-   discloses who receives the visitor's information when each embed loads. */
-.dxlc-ledger {
-    margin-top: 0.75rem;
+/* The combined embeds toggle takes a row of its own, above its list. */
+.dxlc-toggle--wide { grid-column: 1 / -1; }
+
+/* ---- Embed services covered by the combined toggle ------------------ */
+/* Indented by the track width + gap so it lines up under the label. */
+.dxlc-embeds { padding-left: 2.75rem; }
+.dxlc-embeds-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    /* Negative margin keeps the text on the label's line while the target
+       stays at least 24px high. */
+    margin-left: -0.25rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--dxlc-muted);
+    font: inherit;
     font-size: 0.75rem;
+    line-height: 1rem;
+    cursor: pointer;
+}
+.dxlc-embeds-summary:hover { color: var(--dxlc-fg); text-decoration: underline; }
+/* Inset: the collapsing parent clips anything drawn outside it. */
+.dxlc-embeds-summary:focus-visible { outline: 2px solid var(--dxlc-accent); outline-offset: -2px; }
+.dxlc-embeds-chevron { transition: transform 0.15s ease; }
+.dxlc-embeds-summary[aria-expanded="true"] .dxlc-embeds-chevron { transform: rotate(90deg); }
+.dxlc-embeds-list {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0;
+}
+.dxlc-embeds-item + .dxlc-embeds-item { border-top: 1px solid var(--dxlc-border); }
+.dxlc-embeds-item .dxlc-toggle { font-size: 0.8125rem; }
+.dxlc-embeds-meta {
+    margin: 0;
+    padding: 0 0 0.5rem 2.75rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
     color: var(--dxlc-muted);
 }
-.dxlc-ledger-intro { margin: 0 0 0.5rem; }
-.dxlc-ledger-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-.dxlc-ledger-item { display: flex; flex-direction: column; gap: 0.125rem; }
-.dxlc-ledger-name { font-weight: 600; color: var(--dxlc-fg); }
-.dxlc-ledger-meta { color: var(--dxlc-subtle); }
-.dxlc-ledger-link { align-self: flex-start; }
 
 .dxlc-toggle {
     display: inline-flex;
@@ -271,6 +293,14 @@
 }
 .dxlc-toggle-input:checked + .dxlc-toggle-track { background: var(--dxlc-accent); }
 .dxlc-toggle-input:checked + .dxlc-toggle-track .dxlc-toggle-thumb { transform: translateX(1rem); }
+/* Mixed: only some of the embed services are granted. The thumb becomes a
+   dash in the middle, so the state does not rely on colour alone. */
+.dxlc-toggle-input:indeterminate + .dxlc-toggle-track { background: var(--dxlc-accent); }
+.dxlc-toggle-input:indeterminate + .dxlc-toggle-track .dxlc-toggle-thumb {
+    top: calc(50% - 2px);
+    height: 4px;
+    transform: translateX(0.5rem);
+}
 .dxlc-toggle-input:focus-visible + .dxlc-toggle-track { outline: 2px solid var(--dxlc-accent); outline-offset: 2px; }
 .dxlc-toggle-input:disabled + .dxlc-toggle-track { opacity: 0.6; }
 
@@ -348,7 +378,7 @@
 .dxlc-leave-to { transform: translateY(100%); opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-    .dxlc-enter, .dxlc-leave, .dxlc-toggle-track, .dxlc-toggle-thumb, .dxlc-btn { transition: none; }
+    .dxlc-enter, .dxlc-leave, .dxlc-toggle-track, .dxlc-toggle-thumb, .dxlc-btn, .dxlc-embeds-chevron { transition: none; }
 }
 
 /* ---- Deferred embed placeholder ------------------------------------- */

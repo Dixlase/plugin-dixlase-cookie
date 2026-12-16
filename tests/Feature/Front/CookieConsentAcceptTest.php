@@ -151,6 +151,31 @@ class CookieConsentAcceptTest extends TestCase
         $this->assertArrayNotHasKey('embed_youtube', $row->categories);
     }
 
+    public function test_a_mixed_choice_of_embed_services_is_recorded_per_service(): void
+    {
+        DixlaseCookieSetting::setValue(
+            EmbedConsentCatalog::SETTING_KEY,
+            json_encode(['embed_x', 'embed_youtube', 'embed_google_maps']),
+        );
+
+        // The payload the banner sends: strings, one key per service and no
+        // key for the combined toggle.
+        $response = $this->postJson($this->acceptUrl, [
+            'functional' => '0',
+            'analytics' => '0',
+            'marketing' => '0',
+            'embed_x' => '1',
+            'embed_youtube' => '0',
+            'embed_google_maps' => '1',
+        ]);
+
+        $response->assertOk();
+        $row = DixlaseCookieConsent::query()->firstOrFail();
+        $this->assertTrue($row->categories['embed_x']);
+        $this->assertArrayNotHasKey('embed_youtube', $row->categories);
+        $this->assertTrue($row->categories['embed_google_maps']);
+    }
+
     public function test_denied_enabled_embed_category_is_not_granted(): void
     {
         DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));

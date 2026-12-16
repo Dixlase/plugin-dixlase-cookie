@@ -41,6 +41,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Plugins\DixlaseCookie\App\Http\Controllers\Front\CookieConsentController;
 use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieConsent;
@@ -190,25 +191,60 @@ class CookieConsentBannerTest extends TestCase
         $response->assertSee('class="dxlc-details-inner" :inert="!showDetails"', false);
     }
 
-    public function test_enabled_embed_services_render_as_toggles(): void
+    /**
+     * @param  list<string>  $enabled
+     */
+    #[DataProvider('enabledEmbedServices')]
+    public function test_enabled_embed_services_share_one_toggle(array $enabled): void
     {
         DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
-        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode($enabled));
 
         $response = $this->get($this->pageUrl);
 
         $response->assertOk();
-        // The enabled service is a key in the Alpine `cats` object (so the
-        // accept request carries it) and a labelled toggle.
-        $response->assertSee("embed_x: '", false);
-        $response->assertSee(__('dixlase-cookie::front/cookie-consent.embeds.x.label'), false);
-        // No destination ledger: the provider's data/purpose disclosure lives
-        // in the cookie/privacy policy, not in the banner. Even with a service
-        // enabled, neither the ledger block nor the provider name appears.
-        $response->assertDontSee('dxlc-ledger', false);
-        $response->assertDontSee('X Corp.', false);
-        // A service the operator did NOT enable does not appear.
-        $response->assertDontSee('embed_youtube', false);
+        $html = (string) $response->getContent();
+
+        // One combined toggle however many services are enabled (issue #70).
+        $this->assertSame(1, substr_count($html, 'data-dxlc-embeds-toggle'));
+        $response->assertSee(__('dixlase-cookie::front/cookie-consent.embeds_label'), false);
+        $response->assertSee(__('dixlase-cookie::front/cookie-consent.embeds_services', ['count' => count($enabled)]), false);
+
+        // Four standard toggles and the combined one sit outside the list;
+        // the list starts closed and holds one toggle per service.
+        [$outside, $list] = explode('id="dxlc-embeds-list"', $html, 2);
+        $list = explode('</ul>', $list, 2)[0];
+        $this->assertSame(5, substr_count($outside, 'class="dxlc-toggle-input"'));
+        $this->assertSame(count($enabled), substr_count($list, 'class="dxlc-toggle-input"'));
+        $this->assertStringContainsString('showEmbeds: false', $outside);
+        $this->assertStringContainsString('x-show="showEmbeds" x-cloak', $list);
+
+        foreach ((new EmbedConsentCatalog())->all() as $embed) {
+            $label = e(__('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label'));
+            if (! in_array($embed['key'], $enabled, true)) {
+                $response->assertDontSee($embed['key'], false);
+                $response->assertDontSee($label, false);
+
+                continue;
+            }
+            // The list says what the combined choice covers.
+            $this->assertStringContainsString($label, $list);
+            $this->assertStringContainsString($embed['provider'], $list);
+            $this->assertStringContainsString('href="'.$embed['policy_url'].'"', $list);
+            // Each service keeps its own key in the payload.
+            $this->assertStringContainsString($embed['key'].": '0'", $outside);
+        }
+    }
+
+    /**
+     * @return array<string, array{list<string>}>
+     */
+    public static function enabledEmbedServices(): array
+    {
+        return [
+            'one service' => [['embed_x']],
+            'every service' => [['embed_x', 'embed_youtube', 'embed_google_maps']],
+        ];
     }
 
     public function test_no_embed_markup_when_none_enabled(): void
@@ -219,7 +255,36 @@ class CookieConsentBannerTest extends TestCase
 
         $response->assertOk();
         $response->assertDontSee('embed_x', false);
-        $response->assertDontSee('dxlc-ledger', false);
+        $response->assertDontSee('data-dxlc-embeds-toggle', false);
+        $response->assertDontSee('dxlc-embeds-list', false);
+        $response->assertDontSee(__('dixlase-cookie::front/cookie-consent.embeds_label'), false);
+        $this->assertSame(4, substr_count((string) $response->getContent(), 'class="dxlc-toggle-input"'));
+    }
+
+    public function test_service_enabled_after_the_decision_counts_as_not_granted(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x', 'embed_youtube']));
+
+        // Decided while X was the only enabled service.
+        $uuid = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+        DixlaseCookieConsent::create([
+            'consent_id' => $uuid,
+            'categories' => ['necessary' => true, 'functional' => false, 'analytics' => false, 'marketing' => false, 'embed_x' => true],
+            'policy_version' => 1,
+            'consented_at' => now(),
+        ]);
+
+        $this->withoutMiddleware(EncryptCookies::class);
+
+        $response = $this
+            ->withUnencryptedCookie(CookieConsentStateProvider::COOKIE_NAME, $uuid)
+            ->get($this->pageUrl);
+
+        $response->assertOk();
+        $response->assertSee('data-autoopen="0"', false);
+        $response->assertSee("embed_x: '1'", false);
+        $response->assertSee("embed_youtube: '0'", false);
     }
 
     public function test_nothing_is_injected_when_disabled(): void
