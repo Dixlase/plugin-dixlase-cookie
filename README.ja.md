@@ -39,8 +39,8 @@ Dixlase 用の GDPR 対応クッキー同意プラグイン。
 
 Dixlase Cookie は **デュアルライセンス** で配布されています。
 
-- **オープンソースライセンス**: [GNU General Public License v3](./LICENSE)
-- **商用ライセンス**: GPL v3 の遵守が現実的でないユースケース向けに、別途商用ライセンスの提供を予定しています。
+- **オープンソースライセンス**: [GNU General Public License v3 またはそれ以降](./LICENSE)
+- **商用ライセンス**: GPL の遵守が現実的でないユースケース向けに、別途商用ライセンスの提供を予定しています。
 
 **現時点では商用ライセンスはまだ提供しておりません。**  
 (雛形のみ [LICENSE-COMMERCIAL](./LICENSE-COMMERCIAL) に Draft として置いています)。  
