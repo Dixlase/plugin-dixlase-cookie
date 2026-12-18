@@ -5,6 +5,26 @@ All notable changes to the DixlaseCookie plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.2.1] — 2026-12-18
+
+Version 0.2.1 is named by the maintainer; it collects every change since 0.2.0 (#69, #72, #73, #76).
+
+### Changed
+
+- The consent banner shows one "External embeds" toggle however many embed services are enabled,
+  with a collapsed list of the services it covers, each with its provider, privacy-policy link and own
+  toggle. While only some are granted the toggle shows a mixed state, and saving without touching it
+  keeps each service's choice. Consent is still recorded per service (#72, fixes #70).
+- The plugin is licensed under the GNU General Public License version 3, without "or later". The
+  source headers and the license fields in the manifests now say `GPL-3.0-only`; the text of
+  `LICENSE` is unchanged (#76).
+
+### Development
+
+- Vite is updated to 8.3.7 for CVE-2026-140097, which concerns a development server exposed to the
+  network (#73).
+- The deploy workflow reconciles the recorded versions after deploying (#69).
+
 ## [0.2.0] — 2026-12-06
 
 Version 0.2.0 collects #64 and #66 into one release. No breaking change; core 0.2.1 or later is
