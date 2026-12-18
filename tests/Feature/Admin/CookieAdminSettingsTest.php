@@ -41,10 +41,11 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Plugins\DixlaseCookie\App\Http\Controllers\Admin\CookieAdminController;
-use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Http\Controllers\Front\CookieConsentController;
+use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
 use Plugins\DixlaseCookie\App\Services\CookieConsentStateProvider;
+use Plugins\DixlaseCookie\App\Services\CoreEmbedSwitches;
 use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 use Tests\TestCase;
 
@@ -260,5 +261,76 @@ class CookieAdminSettingsTest extends TestCase
         $this->actingAs($this->admin, 'member')->post($this->bumpUrl)->assertRedirect();
 
         Event::assertNotDispatched(ConsentChanged::class);
+    }
+
+    public function test_csp_note_asks_for_custom_directives_on_a_core_without_switches(): void
+    {
+        $this->app->instance(CoreEmbedSwitches::class, new CoreEmbedSwitches('Dxlc\\Missing\\CspEmbedServices'));
+
+        $response = $this->actingAs($this->admin, 'member')->get($this->indexUrl);
+
+        $response->assertOk();
+        $response->assertViewHas('coreEmbedSwitches', null);
+        $response->assertSee('data-dxlc-csp-note="custom"', false);
+        $response->assertDontSee('data-dxlc-csp-note="switches"', false);
+        $response->assertSee('https://platform.twitter.com', false);
+    }
+
+    public function test_csp_note_shows_core_switch_states_and_mismatches(): void
+    {
+        $this->app->instance('dxlc-test.core-embed-services', new class
+        {
+            public function services(): array
+            {
+                return ['x' => [], 'google_maps' => [], 'google_fonts' => []];
+            }
+
+            public function isEnabled(string $service): bool
+            {
+                return $service === 'google_maps';
+            }
+        });
+        $this->app->instance(CoreEmbedSwitches::class, new CoreEmbedSwitches('dxlc-test.core-embed-services'));
+
+        // X is asked about here but off in core; Maps is the reverse.
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x', 'embed_youtube']));
+
+        $response = $this->actingAs($this->admin, 'member')->get($this->indexUrl);
+
+        $response->assertOk();
+        $response->assertViewHas('coreEmbedSwitches', ['embed_x' => false, 'embed_google_maps' => true]);
+        $response->assertSee('data-dxlc-csp-note="switches"', false);
+        $response->assertDontSee('data-dxlc-csp-note="custom"', false);
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression('/data-dxlc-csp-service="embed_x".*?data-dxlc-csp-mismatch="consent-only"/s', $html);
+        $this->assertMatchesRegularExpression('/data-dxlc-csp-service="embed_google_maps".*?data-dxlc-csp-mismatch="csp-only"/s', $html);
+        $this->assertSame(1, substr_count($html, 'data-dxlc-csp-mismatch="consent-only"'));
+        $this->assertSame(1, substr_count($html, 'data-dxlc-csp-mismatch="csp-only"'));
+        $response->assertSee(__('dixlase-cookie::admin/cookie/settings/index.embeds_csp_youtube'));
+        $response->assertDontSee(__('dixlase-cookie::admin/cookie/settings/index.embeds_csp_no_switch'));
+    }
+
+    public function test_csp_note_shows_no_mismatch_when_both_places_agree(): void
+    {
+        $this->app->instance('dxlc-test.core-embed-services', new class
+        {
+            public function services(): array
+            {
+                return ['x' => [], 'google_maps' => []];
+            }
+
+            public function isEnabled(string $service): bool
+            {
+                return $service === 'x';
+            }
+        });
+        $this->app->instance(CoreEmbedSwitches::class, new CoreEmbedSwitches('dxlc-test.core-embed-services'));
+        DixlaseCookieSetting::setValue(EmbedConsentCatalog::SETTING_KEY, json_encode(['embed_x']));
+
+        $response = $this->actingAs($this->admin, 'member')->get($this->indexUrl);
+
+        $response->assertSee('data-dxlc-csp-note="switches"', false);
+        $response->assertDontSee('data-dxlc-csp-mismatch', false);
     }
 }

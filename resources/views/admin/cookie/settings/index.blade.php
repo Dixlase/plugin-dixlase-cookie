@@ -138,11 +138,47 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
                 {{-- Content-Security-Policy caveat. Enabling a service here
                      records consent, but an embed (X above all, which loads an
-                     external script) also has to pass the site's CSP. Provisional
-                     note in the plugin until the documentation site carries it
-                     and this links out to it. --}}
-                <div class="mt-4 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
-                    {!! nl2br(e(__('dixlase-cookie::admin/cookie/settings/index.embeds_csp_note'))) !!}
+                     external script) also has to pass the site's CSP. A core
+                     with per-service CSP switches gets their state, so a
+                     service enabled in only one of the two places shows; an
+                     older core keeps the note asking for custom directives. --}}
+                <div class="mt-4 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-200 leading-relaxed" data-dxlc-csp-note="{{ is_array($coreEmbedSwitches) ? 'switches' : 'custom' }}">
+                    @if (is_array($coreEmbedSwitches))
+                        <p>{{ __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_switches_note') }}</p>
+                        <ul class="mt-2 space-y-1 list-disc ps-5">
+                            @foreach ($embedCatalog as $embed)
+                                @php
+                                    $enabledHere = in_array($embed['key'], $enabledEmbeds, true);
+                                    $switchOn = $coreEmbedSwitches[$embed['key']] ?? null;
+                                @endphp
+                                <li data-dxlc-csp-service="{{ $embed['key'] }}">
+                                    <span class="font-semibold">{{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label') }}:</span>
+                                    @if ($switchOn === null)
+                                        {{ $embed['key'] === 'embed_youtube'
+                                            ? __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_youtube')
+                                            : __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_no_switch') }}
+                                    @else
+                                        {{ $switchOn
+                                            ? __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_switch_on')
+                                            : __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_switch_off') }}
+                                        @if ($enabledHere && ! $switchOn)
+                                            <span class="block font-semibold" data-dxlc-csp-mismatch="consent-only">{{ __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_consent_only') }}</span>
+                                        @elseif (! $enabledHere && $switchOn)
+                                            <span class="block font-semibold" data-dxlc-csp-mismatch="csp-only">{{ __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_csp_only') }}</span>
+                                        @endif
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="mt-2">{{ __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_custom_cleanup') }}</p>
+                        @if ($cspSettingsUrl)
+                            <a href="{{ $cspSettingsUrl }}" class="inline-block mt-2 font-semibold underline hover:no-underline">
+                                {{ __('dixlase-cookie::admin/cookie/settings/index.embeds_csp_settings_link') }}
+                            </a>
+                        @endif
+                    @else
+                        {!! nl2br(e(__('dixlase-cookie::admin/cookie/settings/index.embeds_csp_note'))) !!}
+                    @endif
                 </div>
 
                 <x-form-help-text class="mt-4" :text="__('dixlase-cookie::admin/cookie/settings/index.embeds_bump_note')" />
