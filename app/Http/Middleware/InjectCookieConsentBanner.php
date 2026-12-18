@@ -309,8 +309,8 @@ class InjectCookieConsentBanner
                 // never gate (no toggle, no acceptable consent) as-is
                 // rather than stranding it behind a dead allow button.
                 'managed' => $this->managedCategories(),
-                // Enabled embed services, each rendered as its own banner
-                // toggle plus a destination-ledger line. Empty when the
+                // Enabled embed services, covered by one combined banner
+                // toggle and named in the list under it. Empty when the
                 // operator has enabled none, so the banner is unchanged.
                 'embeds' => $this->resolveEmbeds(),
             ])->render();

@@ -52,10 +52,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                        to the embed-consent layer so it loads an un-gateable
                        embed as-is instead of stranding it
     - $embeds:   list<array{key:string,short:string,provider:string,policy_url:string}>
-                       embed services the operator has enabled; each is
-                       rendered as an extra per-service toggle plus a
-                       destination-ledger line. Empty by default, so the
-                       banner is unchanged when none are enabled.
+                       embed services the operator has enabled. The banner
+                       shows ONE combined "External embeds" toggle for all of
+                       them, plus a collapsed list naming each service with
+                       its provider, policy link and own toggle. Consent is
+                       still recorded per service; the combined toggle has no
+                       key of its own. Empty by default, so the banner is
+                       unchanged when none are enabled.
 
     The submit() helper posts the chosen category map to the accept
     endpoint; necessary is implicit server-side. Every action (accept-all,
@@ -69,6 +72,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @php($consentVersion = $consentVersion ?? null)
 @php($managed = $managed ?? [])
 @php($embeds = $embeds ?? [])
+@php($embedKeys = implode(', ', array_map(static fn (array $embed): string => "'".$embed['key']."'", $embeds)))
 
 <div data-cookie-consent
      data-autoopen="{{ $autoOpen ? '1' : '0' }}"
@@ -91,6 +95,49 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             marketing: '{{ ($current['marketing'] ?? false) ? '1' : '0' }}'@foreach ($embeds as $embed),
             {{ $embed['key'] }}: '{{ ($current[$embed['key']] ?? false) ? '1' : '0' }}'@endforeach
 
+        },
+        {{-- The last recorded decision, kept apart from the (possibly
+             unsaved) toggles so an outside change can be told from an edit
+             the visitor has not saved yet. See applyDecision(). --}}
+        recorded: {},
+        init() { this.recorded = { ...this.cats }; },
+@if (! empty($embeds))
+        {{-- Combined embeds toggle. It is derived from the per-service values
+             and never stored, so there is no state to fall out of step. --}}
+        embedKeys: [{!! $embedKeys !!}],
+        showEmbeds: false,
+        toggleEmbedList() { this.showEmbeds = !this.showEmbeds; },
+        embedGranted(key) { return this.cats[key] === '1'; },
+        setEmbed(key, event) { this.cats[key] = event.target.checked ? '1' : '0'; },
+        allEmbedsGranted() { return this.embedKeys.every((key) => this.embedGranted(key)); },
+        someEmbedsGranted() { return this.embedKeys.some((key) => this.embedGranted(key)); },
+        {{-- All granted turns everything off; none or only some granted turns
+             everything on. --}}
+        toggleAllEmbeds() {
+            const value = this.allEmbedsGranted() ? '0' : '1';
+            for (const key of this.embedKeys) { this.cats[key] = value; }
+        },
+        {{-- `indeterminate` is a DOM property with no attribute, so a plain
+             attribute bind cannot set it. --}}
+        paintEmbedsToggle(input) {
+            const all = this.allEmbedsGranted();
+            const some = this.someEmbedsGranted();
+            input.checked = all;
+            input.indeterminate = some && !all;
+        },
+@endif
+        {{-- Follow a decision recorded outside the banner (the allow button of
+             an embed placeholder), so re-opening it without a reload shows the
+             current choice. Only keys whose recorded value changed are taken
+             over: a toggle the visitor moved but has not saved yet stays. --}}
+        applyDecision(event) {
+            const decision = event.detail;
+            if (!decision || typeof decision !== 'object') { return; }
+            for (const key in this.cats) {
+                const value = decision[key] === true ? '1' : '0';
+                if (value !== this.recorded[key]) { this.cats[key] = value; }
+                this.recorded[key] = value;
+            }
         },
         async submit(payload) {
             try {
@@ -124,7 +171,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         acceptAll() { for (const k in this.cats) { this.cats[k] = '1'; } this.submit(this.cats); },
         rejectAll() { for (const k in this.cats) { this.cats[k] = '0'; } this.submit(this.cats); },
         saveSelection() { this.submit(this.cats); }
-     }">
+     }"
+     @dixlase-cookie:changed.document="applyDecision($event)">
 
     {{-- Persistent re-open trigger: lets a visitor change or withdraw
          their consent at any time (GDPR: as easy to withdraw as to give). --}}
@@ -232,19 +280,58 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     <span class="dxlc-toggle-label">{{ __('dixlase-cookie::front/cookie-consent.marketing_label') }}</span>
                 </label>
 
-                {{-- One extra toggle per operator-enabled embed service. The
-                     `cats` object already carries each key (above), so the
-                     binding mirrors the standard categories exactly. --}}
-                @foreach ($embeds as $embed)
-                <label class="dxlc-toggle">
+                {{-- One toggle for every enabled embed service together, so
+                     the panel does not grow with the number of services. It is
+                     mixed (indeterminate) while only some are granted. --}}
+                @if (! empty($embeds))
+                <label class="dxlc-toggle dxlc-toggle--wide">
                     <input type="checkbox" class="dxlc-toggle-input"
-                           :checked="cats.{{ $embed['key'] }} === '1'"
-                           @change="cats.{{ $embed['key'] }} = $event.target.checked ? '1' : '0'">
+                           data-dxlc-embeds-toggle
+                           x-effect="paintEmbedsToggle($el)"
+                           @change="toggleAllEmbeds()">
                     <span class="dxlc-toggle-track" aria-hidden="true"><span class="dxlc-toggle-thumb"></span></span>
-                    <span class="dxlc-toggle-label">{{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label') }}</span>
+                    <span class="dxlc-toggle-label">{{ __('dixlase-cookie::front/cookie-consent.embeds_label') }}</span>
                 </label>
-                @endforeach
+                @endif
             </div>
+
+            {{-- What the combined toggle covers, with a toggle per service for
+                 visitors who want to choose one by one. `x-show` hides it with
+                 `display: none`, which also keeps it out of the focus order
+                 and the accessibility tree while closed. --}}
+            @if (! empty($embeds))
+            <div class="dxlc-embeds">
+                <button type="button"
+                        class="dxlc-embeds-summary"
+                        @click="toggleEmbedList()"
+                        aria-expanded="false"
+                        :aria-expanded="showEmbeds"
+                        aria-controls="dxlc-embeds-list">
+                    <svg class="dxlc-icon dxlc-embeds-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+                    </svg>
+                    {{ __('dixlase-cookie::front/cookie-consent.embeds_services', ['count' => count($embeds)]) }}
+                </button>
+                <ul id="dxlc-embeds-list" class="dxlc-embeds-list" x-show="showEmbeds" x-cloak>
+                    @foreach ($embeds as $embed)
+                    <li class="dxlc-embeds-item">
+                        <label class="dxlc-toggle">
+                            <input type="checkbox" class="dxlc-toggle-input"
+                                   :checked="embedGranted('{{ $embed['key'] }}')"
+                                   @change="setEmbed('{{ $embed['key'] }}', $event)">
+                            <span class="dxlc-toggle-track" aria-hidden="true"><span class="dxlc-toggle-thumb"></span></span>
+                            <span class="dxlc-toggle-label">{{ __('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label') }}</span>
+                        </label>
+                        <p class="dxlc-embeds-meta">
+                            {{ $embed['provider'] }}
+                            <span class="dxlc-sep" aria-hidden="true">/</span>
+                            <a href="{{ $embed['policy_url'] }}" target="_blank" rel="noopener noreferrer" class="dxlc-link">{{ __('dixlase-cookie::front/cookie-consent.privacy_link') }}</a>
+                        </p>
+                    </li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
 
                 {{-- Save the current selection; styled like the action buttons
                      (right-aligned), inside the collapsible panel. --}}

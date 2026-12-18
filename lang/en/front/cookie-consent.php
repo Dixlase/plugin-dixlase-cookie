@@ -65,7 +65,8 @@ return [
     ],
 
     // External embeds (shown only when the operator enables a service).
-    'embeds_notice_intro' => 'The toggles below control content embedded from other companies. Turning one on loads that content, and the provider receives your access information:',
+    'embeds_label' => 'External embeds',
+    'embeds_services' => 'Services covered (:count)',
     'embeds_provider_policy' => 'Provider privacy policy',
     'embeds' => [
         'x' => [

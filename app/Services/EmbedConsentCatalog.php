@@ -42,9 +42,11 @@ use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
  * provider the moment the page is shown, which the external-transmission
  * disclosure rules and the GDPR consent model treat as something to
  * disclose (and gate). This plugin lets an operator OPTIONALLY enable a
- * per-service consent toggle for such an embed; each enabled service then
- * appears as its own toggle in the banner and is recorded in the
- * visitor's consent.
+ * consent for such an embed, service by service. The banner shows ONE
+ * combined toggle for all enabled services, with a collapsed list naming
+ * each of them (and a toggle per service); consent is recorded under each
+ * service's own key. The combined toggle has no key: a service enabled
+ * later has no recorded value and so counts as not granted.
  *
  * The catalog is intentionally a fixed, code-defined set (not operator-
  * authored): each entry carries a stable string category key, the
