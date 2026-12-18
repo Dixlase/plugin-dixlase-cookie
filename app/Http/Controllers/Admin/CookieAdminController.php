@@ -36,12 +36,14 @@ use App\Traits\AdminInterfaceTrait;
 use App\Traits\AdminLoggedInTrait;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 use Plugins\DixlaseCookie\App\Http\Controllers\Front\CookieConsentController;
 use Plugins\DixlaseCookie\App\Http\Middleware\InjectCookieConsentBanner;
 use Plugins\DixlaseCookie\App\Http\Requests\Admin\UpdateCookieSettingsRequest;
 use Plugins\DixlaseCookie\App\Models\DixlaseCookieSetting;
 use Plugins\DixlaseCookie\App\Services\CookieConsentStateProvider;
+use Plugins\DixlaseCookie\App\Services\CoreEmbedSwitches;
 use Plugins\DixlaseCookie\App\Services\EmbedConsentCatalog;
 
 /**
@@ -70,7 +72,7 @@ class CookieAdminController extends Controller
     /**
      * Show the settings form.
      */
-    public function index(EmbedConsentCatalog $embedCatalog): View
+    public function index(EmbedConsentCatalog $embedCatalog, CoreEmbedSwitches $coreSwitches): View
     {
         return view('dixlase-cookie::admin.cookie.settings.index', array_merge($this->viewParams, [
             'cookieConsentEnabled' => (bool) DixlaseCookieSetting::getValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY),
@@ -83,6 +85,12 @@ class CookieAdminController extends Controller
             // so the form can list each with an enable toggle.
             'embedCatalog' => $embedCatalog->all(),
             'enabledEmbeds' => $embedCatalog->enabledKeys(),
+            // Core's CSP switch for each service, or null on a core that
+            // has none; the CSP note differs between the two.
+            'coreEmbedSwitches' => $coreSwitches->states(),
+            'cspSettingsUrl' => Route::has('admin.settings.security.csp')
+                ? route('admin.settings.security.csp')
+                : null,
         ]));
     }
 
