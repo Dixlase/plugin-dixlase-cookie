@@ -5,6 +5,16 @@ All notable changes to the DixlaseCookie plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.2.2] — 2026-12-21
+
+Version 0.2.2 is named by the maintainer; it collects every change since 0.2.1 (#78).
+
+### Changed
+
+- The embeds card points at core's per-service switches under Security settings → CSP → "Embedded
+  Services" instead of asking for CSP custom directives. It shows each service's state there and flags a
+  service enabled in only one place. On a core without the switches the previous note stays (#78).
+
 ## [0.2.1] — 2026-12-18
 
 Version 0.2.1 is named by the maintainer; it collects every change since 0.2.0 (#69, #72, #73, #76).
