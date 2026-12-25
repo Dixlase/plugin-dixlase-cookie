@@ -236,7 +236,11 @@ class CookieConsentBannerTest extends TestCase
         $this->assertSame(5, substr_count($outside, 'class="dxlc-toggle-input"'));
         $this->assertSame(count($enabled), substr_count($list, 'class="dxlc-toggle-input"'));
         $this->assertStringContainsString('showEmbeds: false', $outside);
-        $this->assertStringContainsString('x-show="showEmbeds" x-cloak', $list);
+        // It opens with the details' grid-rows animation rather than
+        // `x-show`, so it stays in the DOM and is inert while closed (#84).
+        $this->assertStringContainsString('class="dxlc-embeds-panel" :class="embedListClass()"', $outside);
+        $this->assertStringContainsString(':inert="!showEmbeds"', $list);
+        $this->assertStringNotContainsString('x-show="showEmbeds"', $html);
 
         foreach ((new EmbedConsentCatalog())->all() as $embed) {
             $label = e(__('dixlase-cookie::front/cookie-consent.embeds.'.$embed['short'].'.label'));
