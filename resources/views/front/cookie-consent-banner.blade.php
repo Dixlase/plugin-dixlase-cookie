@@ -153,6 +153,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                  values and never stored, so there is no state to fall out of
                  step. --}}
             toggleEmbedList: function () { this.showEmbeds = !this.showEmbeds; },
+            embedListClass: function () { return this.showEmbeds ? 'is-open' : ''; },
             embedGranted: function (key) { return this.cats[key] === '1'; },
             setEmbed: function (key, event) { this.cats[key] = event.target.checked ? '1' : '0'; },
             allEmbedsGranted: function () {
@@ -373,9 +374,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             </div>
 
             {{-- What the combined toggle covers, with a toggle per service for
-                 visitors who want to choose one by one. `x-show` hides it with
-                 `display: none`, which also keeps it out of the focus order
-                 and the accessibility tree while closed. --}}
+                 visitors who want to choose one by one. It opens and closes
+                 with the same grid-rows animation as the details (#84), so
+                 it stays in the DOM while closed; `inert` keeps it out of
+                 the focus order and the accessibility tree then. --}}
             @if (! empty($embeds))
             <div class="dxlc-embeds">
                 <button type="button"
@@ -389,7 +391,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     </svg>
                     {{ __('dixlase-cookie::front/cookie-consent.embeds_services', ['count' => count($embeds)]) }}
                 </button>
-                <ul id="dxlc-embeds-list" class="dxlc-embeds-list" x-show="showEmbeds" x-cloak>
+                <div class="dxlc-embeds-panel" :class="embedListClass()">
+                <ul id="dxlc-embeds-list" class="dxlc-embeds-list" :inert="!showEmbeds">
                     @foreach ($embeds as $embed)
                     <li class="dxlc-embeds-item">
                         <label class="dxlc-toggle">
@@ -407,6 +410,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     </li>
                     @endforeach
                 </ul>
+                </div>
             </div>
             @endif
 

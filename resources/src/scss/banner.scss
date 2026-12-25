@@ -236,11 +236,23 @@
 .dxlc-embeds-summary:focus-visible { outline: 2px solid var(--dxlc-accent); outline-offset: -2px; }
 .dxlc-embeds-chevron { transition: transform 0.15s ease; }
 .dxlc-embeds-summary[aria-expanded="true"] .dxlc-embeds-chevron { transform: rotate(90deg); }
+/* Opens and closes like the details above: grid rows 0fr -> 1fr, with the
+   list clipping during the motion. The list's top space exists only while
+   open, so the closed state is exactly zero height. */
+.dxlc-embeds-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease;
+}
+.dxlc-embeds-panel.is-open { grid-template-rows: 1fr; }
 .dxlc-embeds-list {
     list-style: none;
-    margin: 0.25rem 0 0;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
     padding: 0;
 }
+.dxlc-embeds-panel.is-open .dxlc-embeds-list { padding-top: 0.25rem; }
 .dxlc-embeds-item + .dxlc-embeds-item { border-top: 1px solid var(--dxlc-border); }
 .dxlc-embeds-item .dxlc-toggle { font-size: 0.8125rem; }
 .dxlc-embeds-meta {
@@ -378,7 +390,7 @@
 .dxlc-leave-to { transform: translateY(100%); opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-    .dxlc-enter, .dxlc-leave, .dxlc-toggle-track, .dxlc-toggle-thumb, .dxlc-btn, .dxlc-embeds-chevron { transition: none; }
+    .dxlc-enter, .dxlc-leave, .dxlc-toggle-track, .dxlc-toggle-thumb, .dxlc-btn, .dxlc-embeds-chevron, .dxlc-embeds-panel { transition: none; }
 }
 
 /* ---- Deferred embed placeholder ------------------------------------- */
