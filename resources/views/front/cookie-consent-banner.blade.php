@@ -35,9 +35,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     the middleware). It does NOT depend on the host theme's Tailwind build,
     so changing the banner never requires rebuilding the theme.
 
-    Self-contained: uses only an inline Alpine x-data object and never
-    @push/@section/@stack, so it can be rendered standalone from the
-    injector middleware without corrupting the host page's Blade stack.
+    Self-contained: registers its own Alpine component from an inline
+    nonce'd script and never uses @push/@section/@stack, so it can be
+    rendered standalone from the injector middleware without corrupting the
+    host page's Blade stack.
 
     Expects:
     - $autoOpen: bool  open the panel as a banner on load (first visit /
@@ -66,112 +67,188 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     here IS the withdrawal mechanism. On a non-OK response the panel stays
     open so the visitor can retry rather than silently losing their choice.
 --}}
-@php($links = $links ?? [])
-@php($autoOpen = $autoOpen ?? true)
-@php($current = $current ?? [])
-@php($consentVersion = $consentVersion ?? null)
-@php($managed = $managed ?? [])
-@php($embeds = $embeds ?? [])
-@php($embedKeys = implode(', ', array_map(static fn (array $embed): string => "'".$embed['key']."'", $embeds)))
+{{-- A single PHP block. Blade extracts raw PHP blocks before it strips
+     comments, and the one-line form followed by a block is read as one long
+     block, so the two forms cannot be mixed in this file (nor named in a
+     comment with the directive's at sign). --}}
+@php
+    $links = $links ?? [];
+    $autoOpen = $autoOpen ?? true;
+    $current = $current ?? [];
+    $consentVersion = $consentVersion ?? null;
+    $managed = $managed ?? [];
+    $embeds = $embeds ?? [];
+
+    // Everything the banner's Alpine component starts from, handed over as
+    // JSON that init() reads. It is not written into an Alpine expression:
+    // the strict Alpine build parses expressions itself and refuses an
+    // object literal with methods (#82). Choices are the strings '1'/'0' so
+    // an unchecked toggle posts a definite denial; any enabled embed services
+    // are extra keys, pre-filled from the visitor's current snapshot the same
+    // way.
+    $dxlcBannerCats = [
+        'functional' => ($current['functional'] ?? false) ? '1' : '0',
+        'analytics' => ($current['analytics'] ?? false) ? '1' : '0',
+        'marketing' => ($current['marketing'] ?? false) ? '1' : '0',
+    ];
+    foreach ($embeds as $embed) {
+        $dxlcBannerCats[$embed['key']] = ($current[$embed['key']] ?? false) ? '1' : '0';
+    }
+    $dxlcBanner = [
+        'open' => (bool) $autoOpen,
+        'cats' => $dxlcBannerCats,
+        'embedKeys' => array_values(array_map(static fn (array $embed): string => $embed['key'], $embeds)),
+        'acceptUrl' => route('dixlase-cookie::cookie-consent.accept'),
+        'csrf' => csrf_token(),
+    ];
+@endphp
+
+<script type="application/json" id="dxlc-banner-config">@json($dxlcBanner)</script>
+
+{{-- The banner's Alpine component. Registered by name so the markup only
+     calls methods, which the strict Alpine build accepts. The middleware
+     injects this partial before </body>, so this classic script runs before
+     core's module bundle starts Alpine, and `alpine:init` is still to come.
+     The literal `<script @cspNonce>` form matches cookie-consent-embeds. --}}
+<script @cspNonce>
+(function () {
+    'use strict';
+
+    function bannerData() {
+        return {
+            open: false,
+            {{-- Collapsed-first on every screen: the compact banner shows only
+                 reject / customize / accept so it covers less of the page; the
+                 category toggles appear when the visitor taps "customize". The
+                 card is the same compact width on desktop, so there is no
+                 reason to pre-expand it there. --}}
+            showDetails: false,
+            cats: {},
+            {{-- The last recorded decision, kept apart from the (possibly
+                 unsaved) toggles so an outside change can be told from an
+                 edit the visitor has not saved yet. See applyDecision(). --}}
+            recorded: {},
+            embedKeys: [],
+            showEmbeds: false,
+            acceptUrl: '',
+            csrf: '',
+
+            init: function () {
+                var config = {};
+                try {
+                    var el = document.getElementById('dxlc-banner-config');
+                    if (el) { config = JSON.parse(el.textContent) || {}; }
+                } catch (e) {}
+                this.open = config.open === true;
+                this.cats = Object.assign({}, config.cats || {});
+                this.recorded = Object.assign({}, this.cats);
+                this.embedKeys = Array.isArray(config.embedKeys) ? config.embedKeys : [];
+                this.acceptUrl = config.acceptUrl || '';
+                this.csrf = config.csrf || '';
+            },
+
+            detailsClass: function () { return this.showDetails ? 'is-open' : ''; },
+
+            {{-- Combined embeds toggle. It is derived from the per-service
+                 values and never stored, so there is no state to fall out of
+                 step. --}}
+            toggleEmbedList: function () { this.showEmbeds = !this.showEmbeds; },
+            embedGranted: function (key) { return this.cats[key] === '1'; },
+            setEmbed: function (key, event) { this.cats[key] = event.target.checked ? '1' : '0'; },
+            allEmbedsGranted: function () {
+                var self = this;
+                return this.embedKeys.every(function (key) { return self.embedGranted(key); });
+            },
+            someEmbedsGranted: function () {
+                var self = this;
+                return this.embedKeys.some(function (key) { return self.embedGranted(key); });
+            },
+            {{-- All granted turns everything off; none or only some granted
+                 turns everything on. --}}
+            toggleAllEmbeds: function () {
+                var value = this.allEmbedsGranted() ? '0' : '1';
+                for (var i = 0; i < this.embedKeys.length; i++) { this.cats[this.embedKeys[i]] = value; }
+            },
+            {{-- `indeterminate` is a DOM property with no attribute, so a
+                 plain attribute bind cannot set it. --}}
+            paintEmbedsToggle: function (input) {
+                var all = this.allEmbedsGranted();
+                var some = this.someEmbedsGranted();
+                input.checked = all;
+                input.indeterminate = some && !all;
+            },
+
+            {{-- Follow a decision recorded outside the banner (the allow
+                 button of an embed placeholder), so re-opening it without a
+                 reload shows the current choice. Only keys whose recorded
+                 value changed are taken over: a toggle the visitor moved but
+                 has not saved yet stays. --}}
+            applyDecision: function (event) {
+                var decision = event.detail;
+                if (!decision || typeof decision !== 'object') { return; }
+                for (var key in this.cats) {
+                    var value = decision[key] === true ? '1' : '0';
+                    if (value !== this.recorded[key]) { this.cats[key] = value; }
+                    this.recorded[key] = value;
+                }
+            },
+
+            submit: function (payload) {
+                var self = this;
+                return fetch(this.acceptUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': this.csrf,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                }).then(function (r) {
+                    if (!r.ok) { return; }
+                    self.open = false;
+                    {{-- Broadcast the authoritative post-decision snapshot so
+                         the embed-consent layer (and any onChange subscriber)
+                         can activate or re-gate deferred third-party content
+                         without a page reload. --}}
+                    return r.json().then(function (data) {
+                        return (data && data.consent) ? data.consent : null;
+                    }, function () {
+                        return null;
+                    }).then(function (detail) {
+                        self.$dispatch('dixlase-cookie:changed', detail);
+                    });
+                }).catch(function () {});
+            },
+
+            {{-- Grant / deny every current key (standard categories plus any
+                 enabled embed services), so acceptAll / rejectAll cover the
+                 embed toggles too rather than dropping them. --}}
+            acceptAll: function () {
+                for (var k in this.cats) { this.cats[k] = '1'; }
+                this.submit(this.cats);
+            },
+            rejectAll: function () {
+                for (var k in this.cats) { this.cats[k] = '0'; }
+                this.submit(this.cats);
+            },
+            saveSelection: function () { this.submit(this.cats); }
+        };
+    }
+
+    function register() {
+        if (window.Alpine && typeof window.Alpine.data === 'function') {
+            window.Alpine.data('dixlaseCookieBanner', bannerData);
+        }
+    }
+
+    document.addEventListener('alpine:init', register);
+})();
+</script>
 
 <div data-cookie-consent
      data-autoopen="{{ $autoOpen ? '1' : '0' }}"
      class="dxlc"
-     x-data="{
-        open: {{ $autoOpen ? 'true' : 'false' }},
-        {{-- Collapsed-first on every screen: the compact banner shows only
-             reject / customize / accept so it covers less of the page; the
-             category toggles appear when the visitor taps "customize". The
-             card is the same compact width on desktop, so there is no reason
-             to pre-expand it there. --}}
-        showDetails: false,
-        detailsClass() { return this.showDetails ? 'is-open' : ''; },
-        {{-- Strings '1'/'0' so an unchecked toggle posts a definite denial.
-             Any enabled embed services are appended as extra keys, pre-filled
-             from the visitor's current snapshot the same way. --}}
-        cats: {
-            functional: '{{ ($current['functional'] ?? false) ? '1' : '0' }}',
-            analytics: '{{ ($current['analytics'] ?? false) ? '1' : '0' }}',
-            marketing: '{{ ($current['marketing'] ?? false) ? '1' : '0' }}'@foreach ($embeds as $embed),
-            {{ $embed['key'] }}: '{{ ($current[$embed['key']] ?? false) ? '1' : '0' }}'@endforeach
-
-        },
-        {{-- The last recorded decision, kept apart from the (possibly
-             unsaved) toggles so an outside change can be told from an edit
-             the visitor has not saved yet. See applyDecision(). --}}
-        recorded: {},
-        init() { this.recorded = { ...this.cats }; },
-@if (! empty($embeds))
-        {{-- Combined embeds toggle. It is derived from the per-service values
-             and never stored, so there is no state to fall out of step. --}}
-        embedKeys: [{!! $embedKeys !!}],
-        showEmbeds: false,
-        toggleEmbedList() { this.showEmbeds = !this.showEmbeds; },
-        embedGranted(key) { return this.cats[key] === '1'; },
-        setEmbed(key, event) { this.cats[key] = event.target.checked ? '1' : '0'; },
-        allEmbedsGranted() { return this.embedKeys.every((key) => this.embedGranted(key)); },
-        someEmbedsGranted() { return this.embedKeys.some((key) => this.embedGranted(key)); },
-        {{-- All granted turns everything off; none or only some granted turns
-             everything on. --}}
-        toggleAllEmbeds() {
-            const value = this.allEmbedsGranted() ? '0' : '1';
-            for (const key of this.embedKeys) { this.cats[key] = value; }
-        },
-        {{-- `indeterminate` is a DOM property with no attribute, so a plain
-             attribute bind cannot set it. --}}
-        paintEmbedsToggle(input) {
-            const all = this.allEmbedsGranted();
-            const some = this.someEmbedsGranted();
-            input.checked = all;
-            input.indeterminate = some && !all;
-        },
-@endif
-        {{-- Follow a decision recorded outside the banner (the allow button of
-             an embed placeholder), so re-opening it without a reload shows the
-             current choice. Only keys whose recorded value changed are taken
-             over: a toggle the visitor moved but has not saved yet stays. --}}
-        applyDecision(event) {
-            const decision = event.detail;
-            if (!decision || typeof decision !== 'object') { return; }
-            for (const key in this.cats) {
-                const value = decision[key] === true ? '1' : '0';
-                if (value !== this.recorded[key]) { this.cats[key] = value; }
-                this.recorded[key] = value;
-            }
-        },
-        async submit(payload) {
-            try {
-                const r = await fetch('{{ route('dixlase-cookie::cookie-consent.accept') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-                if (r.ok) {
-                    this.open = false;
-                    {{-- Broadcast the authoritative post-decision snapshot so the
-                         embed-consent layer (and any onChange subscriber) can
-                         activate or re-gate deferred third-party content without
-                         a page reload. --}}
-                    let detail = null;
-                    try {
-                        const data = await r.json();
-                        detail = (data && data.consent) ? data.consent : null;
-                    } catch (e) {}
-                    this.$dispatch('dixlase-cookie:changed', detail);
-                }
-            } catch (e) {}
-        },
-        {{-- Grant / deny every current key (standard categories plus any
-             enabled embed services), so acceptAll / rejectAll cover the
-             embed toggles too rather than dropping them. --}}
-        acceptAll() { for (const k in this.cats) { this.cats[k] = '1'; } this.submit(this.cats); },
-        rejectAll() { for (const k in this.cats) { this.cats[k] = '0'; } this.submit(this.cats); },
-        saveSelection() { this.submit(this.cats); }
-     }"
+     x-data="dixlaseCookieBanner"
      @dixlase-cookie:changed.document="applyDecision($event)">
 
     {{-- Persistent re-open trigger: lets a visitor change or withdraw

@@ -167,12 +167,32 @@ class CookieConsentBannerTest extends TestCase
         // Auto-opens as a banner on first visit.
         $response->assertSee('data-autoopen="1"', false);
         $response->assertSee('role="dialog"', false);
-        $response->assertSee('/cookie-consent/accept', false);
+        // The accept URL travels in the banner's JSON config, where `@json`
+        // escapes the slashes.
+        $response->assertSee('cookie-consent\\/accept', false);
+        $response->assertSee('"open":true', false);
         $response->assertSee(__('dixlase-cookie::front/cookie-consent.accept_all'), false);
         $response->assertSee(__('dixlase-cookie::front/cookie-consent.analytics_label'), false);
         // The persistent re-open trigger is always present.
         $response->assertSee('data-cookie-consent-trigger', false);
         $response->assertSee(__('dixlase-cookie::front/cookie-consent.reopen'), false);
+    }
+
+    public function test_banner_data_is_a_registered_component_for_the_strict_alpine_build(): void
+    {
+        DixlaseCookieSetting::setValue(InjectCookieConsentBanner::ENABLED_SETTING_KEY, '1');
+
+        $response = $this->get($this->pageUrl);
+
+        $response->assertOk();
+        // The strict Alpine build (@alpinejs/csp) refuses an inline x-data
+        // object with methods, so the banner's data is registered by name
+        // from a nonce'd script, and its starting values travel as JSON
+        // rather than inside an Alpine expression (issue #82).
+        $response->assertSee('x-data="dixlaseCookieBanner"', false);
+        $response->assertSee("window.Alpine.data('dixlaseCookieBanner', bannerData)", false);
+        $response->assertSee('id="dxlc-banner-config"', false);
+        $response->assertDontSee('x-data="{', false);
     }
 
     public function test_collapsed_details_region_is_marked_inert(): void
@@ -231,7 +251,7 @@ class CookieConsentBannerTest extends TestCase
             $this->assertStringContainsString($embed['provider'], $list);
             $this->assertStringContainsString('href="'.$embed['policy_url'].'"', $list);
             // Each service keeps its own key in the payload.
-            $this->assertStringContainsString($embed['key'].": '0'", $outside);
+            $this->assertStringContainsString('"'.$embed['key'].'":"0"', $outside);
         }
     }
 
@@ -282,8 +302,8 @@ class CookieConsentBannerTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('data-autoopen="0"', false);
-        $response->assertSee("embed_x: '1'", false);
-        $response->assertSee("embed_youtube: '0'", false);
+        $response->assertSee('"embed_x":"1"', false);
+        $response->assertSee('"embed_youtube":"0"', false);
     }
 
     public function test_nothing_is_injected_when_disabled(): void
@@ -330,8 +350,9 @@ class CookieConsentBannerTest extends TestCase
         $response->assertSee('data-cookie-consent-trigger', false);
         // Toggles are pre-filled from the visitor's current decision
         // (strings '1'/'0' to match the core x-form-toggle xModel contract).
-        $response->assertSee("analytics: '1'", false);
-        $response->assertSee("marketing: '0'", false);
+        $response->assertSee('"analytics":"1"', false);
+        $response->assertSee('"marketing":"0"', false);
+        $response->assertSee('"open":false', false);
     }
 
     public function test_embed_consent_api_is_injected_when_enabled(): void
