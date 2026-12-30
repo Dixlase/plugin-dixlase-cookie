@@ -4,7 +4,7 @@
     "repository": "",
     "package_name": "dixlase/dixlase-cookie",
     "slug": "dixlase-cookie",
-    "version": "0.2.3-dev",
+    "version": "0.2.3",
     "description": {
         "en": "GDPR-ready cookie consent plugin. Provides a per-category consent banner (necessary / functional / analytics / marketing) and a re-openable panel to withdraw consent anytime. Operators can optionally enable per-service consent toggles for external embeds (X, YouTube, Maps).",
         "ja": "GDPR対応のクッキー同意プラグイン。カテゴリ別（必須／機能／分析／マーケティング）の同意バナーと、同意をいつでも撤回できる設定画面を提供します。外部埋め込み（X・YouTube・マップ）のサービス別同意トグルを任意で有効化できます。"
@@ -118,8 +118,8 @@
         "protected_storage_paths": []
     },
     "files": {
-        "CHANGELOG.ja.md": "sha256:8755ef44c6da6bf4a91154bc91cae483f6cc6cbd07d6bbb70952b8369e360cb0",
-        "CHANGELOG.md": "sha256:77e57346a22e0268f199abe11900b504913040e31078f5971ba67ad09d9cc50f",
+        "CHANGELOG.ja.md": "sha256:61efa3010d44625c543f6366891b1fdca9419ef1cdaad955299f7e3831a3ccdb",
+        "CHANGELOG.md": "sha256:87b83354e15acb9e35a094b1c2c8b83600ee1e9c8b9a0c024537d4ce922605e0",
         "CONTRIBUTING.ja.md": "sha256:22f29b4197c386fd13d0610bcaa8d80e65468c1c50af8393fc47983d9376e531",
         "CONTRIBUTING.md": "sha256:cb122a1d89afd359dc1e0f17c56ef1b6bc291d6692e1199df0726f74a20ddaf1",
         "COPYRIGHT-POLICY.ja.md": "sha256:0949dc9292274bcf0a632cc43fd21125516b1339175fcedb85f5afb3c1d849f6",
@@ -145,7 +145,7 @@
         "app/Services/CookieConsentStateProvider.php": "sha256:82cbd7217784306a7fddb17ed05dce8d0da3af384e63ad243ade32ab08834f12",
         "app/Services/CoreEmbedSwitches.php": "sha256:82fbfd81d66e1f72f843eceed9d441d8ac4fa4e0ada6d1adfb97217f8ee2352d",
         "app/Services/EmbedConsentCatalog.php": "sha256:ced87cc611e9eaf6fd995082a52a72e322cc639def07fcf2a7e6fedae048db4a",
-        "composer.json": "sha256:23adab31728edf23b11e73dc2a06503804e29bb5bf384b85d86be227453d1449",
+        "composer.json": "sha256:5e7cdd11d9bb52b681640091367dcdaabd58ff6b352e69eda05808714664cfa7",
         "config/admin.php": "sha256:b35395d3811cad9b64113dcb50ff51813aa3d5374eec851a63f9837cf7fb88b5",
         "config/admin/database-cleanup.php": "sha256:498b67a27be9c42783a448d02e3ae6568c3ac0bcb029baaa588cbb5e464a2f33",
         "config/admin/navigation.php": "sha256:b58c3d20db3f188fb50788d7e8b2ad473a78dd6594dc0bec7f436641a076552a",
@@ -168,15 +168,15 @@
         "lang/ja/dixlase_cookie.php": "sha256:a475762c4e268484001ab1352322b8db2dd5a7d89305d96aaf814025b8f4e416",
         "lang/ja/front/cookie-consent.php": "sha256:231dcc7b60f5059c439655a55ec1f42844c1066e86a0355517bdc00f4b6a0446",
         "package-lock.json": "sha256:d3dadf00427edfac3436d5c384223a06fc211d29042e9375cd35dc07971c7446",
-        "package.json": "sha256:ccc0457864aa07c69d32c8d12431a9f4e9f0c058492f97fc63ca91360891c8d3",
+        "package.json": "sha256:421ac2e7a02e7a8f2b7f30dac900770714eec8badd660e0f6382b66791d82c53",
         "phpunit.xml": "sha256:5af224233d2b1a5dd0fb482b2b0ef525a5a821044a0c25e8eff2f8f3a52190d7",
         "resources/assets/css/banner-ZxBm4Z2X.css": "sha256:21bf50584bafef8337f9b1c3ce6d40a6363841a7d6b72c307fcd16ae90c264d2",
         "resources/assets/manifest.json": "sha256:b2687ae49d6bb0f2baadb4b1747dabb4fb93db02f330162a3095e583e774b6f7",
         "resources/src/css/style.scss": "sha256:8c2de12120809332023fd415d407148e5475a275d80f86402daaa1b8e42f8b34",
         "resources/src/js/app.js": "sha256:8ade13eacfa28994ed92af6525b51ca9f44922618504e7949af3186845bad632",
-        "resources/src/scss/banner.scss": "sha256:a3fa66159bb426ffce2df97b8c504d1053ebce3edd71c0d5db3e390a9ae5b4d6",
+        "resources/src/scss/banner.scss": "sha256:606e20ea93bb63025ee66d91e0adcb941eaefe6e6fa05ac44c71cca92e7edd72",
         "resources/views/admin/cookie/settings/index.blade.php": "sha256:2716cb44eab0f8ad4ec2f8173610cf77a8861166b06e490a55f187bd87feb9fd",
-        "resources/views/front/cookie-consent-banner.blade.php": "sha256:d786320fe87debf255695b50c41f4b16d7eb6485cd8abe320e3a493e60d8c3e4",
+        "resources/views/front/cookie-consent-banner.blade.php": "sha256:12ab610c41fe0989867bb1337ac15f756197ec161ce169f7a671615947cd4223",
         "resources/views/front/cookie-consent-embeds.blade.php": "sha256:edfdd1c615e4610a1ecbee558d0689105bcc48d174e58c2ff927cc8a3e8e121f",
         "routes/admin.php": "sha256:d967bfd2990d4b3ecb75d4a6618500f0acd22365f63c7439d94fb9723a5fca84",
         "routes/web.php": "sha256:b0b4dc26c8a9f7c4cf3d0a8c8b1e6d4f0da88339d349770afca32e6802ba2128",
@@ -187,7 +187,7 @@
         "tests/Feature/Console/CookiePruneCommandTest.php": "sha256:d7e7e304972b8c4e4bcf267583e87de09c8fc2ee6e0463978f9fdcae85c92d10",
         "tests/Feature/Front/ConsentChangedDispatchTest.php": "sha256:67b4994bdee88cda4139ba81148df1d3f9a01b3e394f84484d79eabb6f80c920",
         "tests/Feature/Front/CookieConsentAcceptTest.php": "sha256:0a1f47044421078578f1102a0a8816a848cb1dd2d96dfb750320603d01c7f630",
-        "tests/Feature/Front/CookieConsentBannerTest.php": "sha256:ba6a96f70c88a8c4b55734774147bdcfd9911fd2f28239ce1b01394f2f95ba92",
+        "tests/Feature/Front/CookieConsentBannerTest.php": "sha256:b0973c37af78c2299d06dd7e2cf4bbe7e0a3e66660c17fe1801e83201ae3f6cc",
         "tests/Feature/PluginSelfAuditTest.php": "sha256:ce7fcc295f2ce19bd8b8332f5fd625156e6fc6a372d383b2db20cdad48cb766d",
         "tests/Unit/ExampleTest.php": "sha256:ef42a87c1bc18e2bca7772ebd7ea4dedf4d0d6d987a2f94411bcffc8175ec069",
         "tests/Unit/Services/CookieConsentStateProviderTest.php": "sha256:a0a9a7f796c6091f13c8a5039e1e0cf88c9ad40e68c27bb637b7fcc5cbfb2311",
@@ -199,7 +199,7 @@
     },
     "signing": {
         "algo": "ed25519",
-        "key_id": "dixlase-authority-2026",
-        "signed_at": "2026-12-20T15:05:46+00:00"
+        "key_id": "dixlase-authority-2027",
+        "signed_at": "2026-12-30T18:03:19+00:00"
     }
 }
