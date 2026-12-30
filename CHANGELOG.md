@@ -5,6 +5,19 @@ All notable changes to the DixlaseCookie plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.2.3] — 2026-12-31
+
+Version 0.2.3 is named by the maintainer; it collects every change since 0.2.2 (#83, #85).
+
+### Changed
+
+- The consent banner works under the strict (CSP) Alpine build: its data is registered by name instead of
+  written inline, so "Customize" and the decision buttons keep working when core switches to that build.
+  The current build is not affected (#83).
+- The list of embed services under the combined toggle opens and closes with the same animation as the
+  details. While closed it is `inert`, so its toggles stay out of the focus order, and the transition is
+  skipped under `prefers-reduced-motion` (#85).
+
 ## [0.2.2] — 2026-12-21
 
 Version 0.2.2 is named by the maintainer; it collects every change since 0.2.1 (#78).
