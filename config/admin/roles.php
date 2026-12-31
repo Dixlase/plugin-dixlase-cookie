@@ -59,12 +59,18 @@ return [
     // (PermissionRegistry::getDefaultFromNestedArray) can walk them: top key
     // `cookie` with a `children` map keyed by the nav child key. Flat dotted
     // keys never match the walker and silently fall back to ADMIN/ADMIN.
+    //
+    // The keys are also what core's route check reads: EnsurePluginAdminAccess
+    // takes the route name after `admin.` (dixlase-cookie::admin.cookie.settings.update
+    // -> cookie.settings.update) and uses the longest prefix declared here. The
+    // child used to be `cookie-settings`, which no route path contains, so every
+    // Cookie route fell back to ADMIN/ADMIN.
     'permissions' => [
         // Cookie consent settings: admin-only, matching the navigation
         // 'can' => 'admin' gate.
         'cookie' => [
             'children' => [
-                'cookie-settings' => [
+                'settings' => [
                     'access_roles' => MemberRole::ADMIN->value,
                     'view_roles' => MemberRole::ADMIN->value,
                 ],

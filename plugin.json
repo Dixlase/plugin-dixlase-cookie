@@ -53,7 +53,13 @@
     "permissions": {
         "database": {
             "own_tables": true,
-            "core_tables": []
+            "core_tables": [],
+            "core_tables_read": [
+                "role_permission_overrides"
+            ],
+            "core_tables_write": [
+                "role_permission_overrides"
+            ]
         },
         "storage": {
             "own_directory": false,

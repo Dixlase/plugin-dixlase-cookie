@@ -53,7 +53,7 @@ return [
         'plugin_slug' => 'DixlaseCookie',
         'can' => 'admin',
         'children' => [
-            'cookie-settings' => [
+            'settings' => [
                 'text' => 'dixlase-cookie::admin/navigation.cookie.cookie-settings',
                 'route' => 'dixlase-cookie::admin.cookie.settings.index',
                 'icon' => 'fas fa-fw fa-cog',
