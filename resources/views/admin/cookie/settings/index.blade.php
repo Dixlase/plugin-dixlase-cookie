@@ -202,7 +202,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     variant="warning"
                     :label="__('dixlase-cookie::admin/cookie/settings/index.bump_button')"
                     icon="fas fa-rotate-right"
-                    @click="openModal('confirmCookieBumpModal')"
+                    @click="$openModal('confirmCookieBumpModal')"
                 />
             </form>
         </div>
