@@ -5,6 +5,15 @@ All notable changes to the DixlaseCookie plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.2.4] — 2027-01-01
+
+Version 0.2.4 is named by the maintainer; it collects every change since 0.2.3 (#89).
+
+### Fixed
+
+- The confirmation for asking every visitor again on the Cookie settings screen opens under the strict (CSP)
+  Alpine build: the button calls core's `$openModal` magic (#89)
+
 ## [0.2.3] — 2026-12-31
 
 Version 0.2.3 is named by the maintainer; it collects every change since 0.2.2 (#83, #85).
